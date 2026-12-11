@@ -86,13 +86,32 @@ jobs:
       - name: Validar bundle (export Android)
         run: npx expo export --platform android --output-dir /tmp/export-ci
 
-  release:
-    name: Release (APK na tag)
+  # APK: compila em todo push na main (aquece os caches e publica o APK do merge
+  # como artefato) e na tag vX.Y.Z (anexa na GitHub Release). Caches gravados na
+  # main são os únicos que as tags enxergam — cache criado numa tag fica preso a
+  # ela, e o setup-gradle só grava na branch principal (TASK-38).
+  apk:
+    name: APK (main e release)
     needs: build-test
-    if: needs.build-test.result == 'success' && startsWith(github.ref, 'refs/tags/v')
+    if: >-
+      needs.build-test.result == 'success' && github.event_name == 'push' &&
+      (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v'))
     runs-on: ubuntu-latest
+    concurrency:
+      group: apk-${{ github.ref }}
+      # Merge novo na main cancela o build anterior da main; release nunca é cancelada.
+      cancel-in-progress: ${{ github.ref == 'refs/heads/main' }}
     permissions:
       contents: write
+    env:
+      # ccache identifica pelo conteúdo, não pela data: o npm ci reescreve o
+      # node_modules com datas novas e o ninja recompilaria o C++ inteiro.
+      CMAKE_C_COMPILER_LAUNCHER: ccache
+      CMAKE_CXX_COMPILER_LAUNCHER: ccache
+      CCACHE_BASEDIR: ${{ github.workspace }}
+      CCACHE_COMPILERCHECK: content
+      CCACHE_SLOPPINESS: pch_defines,time_macros,include_file_mtime,include_file_ctime
+      CCACHE_MAXSIZE: 2G
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -110,22 +129,19 @@ jobs:
           distribution: temurin
           java-version: "17"
 
-      # Cache do Gradle (dependências + build cache) entre releases.
+      # Grava o Gradle User Home na main; nas tags só lê.
       - name: Setup Gradle com cache
         uses: gradle/actions/setup-gradle@v4
 
+      - name: ccache do C++ nativo
+        uses: hendrikmuhs/ccache-action@v1.2
+        with:
+          key: apk-android
+          max-size: 2G
+          save: ${{ github.ref == 'refs/heads/main' }}
+
       - name: Instalar dependências
         run: npm ci
-
-      # Cache do C++ já compilado dos módulos nativos (o passo caro da primeira vez).
-      # Invalida quando as dependências mudam — JS novo não recompila C++.
-      - name: Cache do C++ nativo (.cxx)
-        uses: actions/cache@v4
-        with:
-          path: |
-            mobile/node_modules/**/android/.cxx
-            mobile/node_modules/**/android/build/intermediates/cxx
-          key: cxx-${{ runner.os }}-${{ hashFiles('mobile/package-lock.json') }}
 
       - name: Gerar projeto Android (prebuild)
         run: npx expo prebuild --platform android --no-install
@@ -137,13 +153,30 @@ jobs:
 
       - name: Compilar APK release
         working-directory: mobile/android
-        run: ./gradlew assembleRelease -x lint
+        run: ./gradlew assembleRelease -x lint --build-cache
+
+      - name: Estatística do ccache
+        if: always()
+        run: ccache --show-stats || true
 
       - name: Nomear artefato
-        run: cp android/app/build/outputs/apk/release/app-release.apk "visage-${{ github.ref_name }}.apk"
+        run: |
+          NOME="visage-${{ github.ref_name }}"
+          [ "${{ github.ref }}" = "refs/heads/main" ] && NOME="visage-main-$(git rev-parse --short HEAD)"
+          cp android/app/build/outputs/apk/release/app-release.apk "$NOME.apk"
+          echo "APK_NOME=$NOME" >> "$GITHUB_ENV"
+
+      - name: Publicar APK do merge (artefato)
+        if: github.ref == 'refs/heads/main'
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ env.APK_NOME }}
+          path: mobile/${{ env.APK_NOME }}.apk
+          retention-days: 14
 
       - name: Anexar APK na GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
-          files: mobile/visage-${{ github.ref_name }}.apk
+          files: mobile/${{ env.APK_NOME }}.apk
           generate_release_notes: false

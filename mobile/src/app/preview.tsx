@@ -15,6 +15,7 @@ import { CORES_CABELO } from '@/lib/cores-cabelo';
 import { medidasDoScan } from '@/lib/perfil';
 import { CATALOGO } from '@/lib/recomendacao';
 import { fotosDoScan } from '@/lib/scan';
+import { orientarTextura } from '@/lib/espelho-textura';
 import { carregarTextura } from '@/lib/textura';
 
 // Largura média das maçãs em cm, para a leitura dos sliders ter unidade real.
@@ -38,7 +39,8 @@ export default function Preview() {
     let ativo = true;
     const frontal = fotosDoScan().find((f) => f.pose === 'frontal');
     if (frontal) {
-      carregarTextura(frontal.uri).then((t) => {
+      carregarTextura(frontal.uri).then((carregada) => {
+        const t = carregada ? orientarTextura(carregada, frontal.camera) : null;
         if (ativo) setTexturaRosto(t);
         else t?.dispose?.();
       });
