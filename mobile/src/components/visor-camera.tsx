@@ -3,6 +3,7 @@ import { Linking, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Camera, useCameraDevice, useCameraPermission } from 'react-native-vision-camera';
 
 import { useTheme } from '@/hooks/use-theme';
+import { normalizarFoto } from '@/lib/normalizar-foto';
 
 import type { VisorCameraHandle, VisorCameraProps } from './visor-camera.types';
 
@@ -23,7 +24,14 @@ export const VisorCamera = forwardRef<VisorCameraHandle, VisorCameraProps>(
         if (!camera.current) return null;
         try {
           const foto = await camera.current.takePhoto({ flash: 'off' });
-          return `file://${foto.path}`;
+          const bruta = `file://${foto.path}`;
+          // Em pé e reduzida antes de qualquer uso (medição, miniatura, textura).
+          try {
+            return await normalizarFoto(bruta, foto.orientation);
+          } catch (err) {
+            console.warn('normalização da foto falhou, usando a bruta:', err);
+            return bruta;
+          }
         } catch (err) {
           console.warn('captura falhou:', err);
           return null;

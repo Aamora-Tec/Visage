@@ -9,6 +9,7 @@ import { useColorScheme } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Colors, Display } from '@/constants/theme';
+import { verificarFalhaAnterior } from '@/lib/guarda-gl';
 
 SplashScreen.preventAutoHideAsync();
 
@@ -22,6 +23,12 @@ export default function RootLayout() {
   });
 
   const insets = useSafeAreaInsets();
+
+  // TASK-40: antes de qualquer tela 3D, descobre se o app morreu dentro do GL
+  // na última vez e liga a proteção correspondente.
+  useEffect(() => {
+    void verificarFalhaAnterior();
+  }, []);
 
   useEffect(() => {
     if (fontesProntas) SplashScreen.hideAsync();

@@ -1,10 +1,11 @@
 import { GLView, type ExpoWebGLRenderingContext } from 'expo-gl';
 import { useEffect, useRef, useState } from 'react';
-import { Platform, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
+import { Platform, Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 import * as THREE from 'three';
 
 import { construirCabeca, type ProporcoesCabeca } from '@/lib/cabeca3d';
 import { construirCabelo, CORTE_3D_PADRAO, CORTES_3D } from '@/lib/cabelo3d';
+import { emFila, entrarEtapa, estadoGL, sairEtapa, tentarDeNovo, type EstadoGL } from '@/lib/guarda-gl';
 import { construirMascaraFacial } from '@/lib/mascara-facial';
 
 /** Material neutro de estúdio (manequim), sem supor tom de pele (RNF24). */
@@ -26,25 +27,39 @@ export type ConfigCena = {
   corFundo: string;
 };
 
+const NOME_ETAPA: Record<string, string> = {
+  renderizador: 'ao criar o renderizador 3D',
+  'primeiro-quadro': 'ao desenhar o primeiro quadro',
+  textura: 'ao enviar a sua foto para o 3D',
+};
+
 /**
  * Palco 3D próprio (TASK-35): GLView do expo-gl + WebGLRenderer do three,
- * imperativo, uma implementação só para web e aparelho. Substitui o
- * react-three-fiber, cujos polyfills nativos quebram no Hermes do SDK 58
- * ("undefined is not a function" no require). Qualquer falha do GL vira
- * mensagem legível — nunca fecha o app.
+ * imperativo, uma implementação só para web e aparelho.
+ *
+ * Guarda contra crash nativo (TASK-40): cada etapa arriscada é gravada no
+ * disco antes de rodar (guarda-gl), a inicialização é serializada entre
+ * palcos e a foto entra por último, numa etapa própria. Se o app morreu numa
+ * etapa, na abertura seguinte o palco se protege: sem foto, ou pausado com
+ * aviso — nunca fecha de novo no mesmo ponto.
  */
 export function PalcoGL({
   config,
   rotacao,
   autoGirar = false,
+  compacto = false,
   style,
 }: {
   config: ConfigCena;
   rotacao?: RotacaoRef;
   autoGirar?: boolean;
+  /** Miniatura: avisos curtos, sem botão. */
+  compacto?: boolean;
   style?: StyleProp<ViewStyle>;
 }) {
   const [erro, setErro] = useState<string | null>(null);
+  const [guarda, setGuarda] = useState<EstadoGL>(() => estadoGL());
+  const [geracao, setGeracao] = useState(0);
   const configRef = useRef(config);
   const sujo = useRef(true);
   const limpar = useRef<(() => void) | null>(null);
@@ -68,10 +83,21 @@ export function PalcoGL({
   useEffect(() => () => limpar.current?.(), []);
 
   function aoCriarContexto(gl: ExpoWebGLRenderingContext) {
-    try {
+    let ativo = true;
+    let quadroId = 0;
+    const descartaveis: { dispose: () => void }[] = [];
+    limpar.current = () => {
+      ativo = false;
+      cancelAnimationFrame(quadroId);
+      for (const d of descartaveis) d.dispose();
+    };
+    const semTextura = estadoGL().semTextura;
+
+    const iniciar = async () => {
+      // Etapa 1: renderizador.
+      await entrarEtapa('renderizador');
       const largura = gl.drawingBufferWidth;
       const altura = gl.drawingBufferHeight;
-
       // No aparelho não há DOM: o three recebe um canvas mínimo e o contexto do expo-gl.
       const canvas =
         Platform.OS === 'web'
@@ -86,19 +112,17 @@ export function PalcoGL({
               removeEventListener: () => {},
               getContext: () => gl,
             } as unknown as HTMLCanvasElement);
-
       const renderer = new THREE.WebGLRenderer({
         canvas,
         context: gl as unknown as WebGL2RenderingContext,
-        antialias: true,
       });
       renderer.setPixelRatio(1);
       renderer.setSize(largura, altura, false);
+      descartaveis.push(renderer);
 
       const cena = new THREE.Scene();
       const camera = new THREE.PerspectiveCamera(32, largura / altura, 0.1, 100);
       camera.position.set(0, 0.08, 3.9);
-
       cena.add(new THREE.AmbientLight(0xffffff, 0.9));
       const chave = new THREE.DirectionalLight(0xffffff, 1.4);
       chave.position.set(2, 3, 4);
@@ -124,15 +148,20 @@ export function PalcoGL({
       const cabeca = new THREE.Mesh(new THREE.BufferGeometry(), matCabeca);
       const cabelo = new THREE.Mesh(new THREE.BufferGeometry(), matCabelo);
       const mascara = new THREE.Mesh(new THREE.BufferGeometry(), matMascara);
+      mascara.visible = false;
       grupo.add(cabeca, cabelo, mascara);
+      descartaveis.push(matCabeca, matCabelo, matMascara, {
+        dispose: () => [cabeca, cabelo, mascara].forEach((m) => m.geometry.dispose()),
+      });
+
+      let texturaPendente: THREE.Texture | null = null;
+      let texturaAplicada: THREE.Texture | null = null;
 
       function reconstruir() {
         const c = configRef.current;
         renderer.setClearColor(c.corFundo, 1);
-
         cabeca.geometry.dispose();
         cabeca.geometry = construirCabeca(c.proporcoes);
-
         cabelo.geometry.dispose();
         if (c.corteId) {
           const corte = CORTES_3D[c.corteId] ?? CORTE_3D_PADRAO;
@@ -143,24 +172,27 @@ export function PalcoGL({
           cabelo.geometry = new THREE.BufferGeometry();
           cabelo.visible = false;
         }
-
         mascara.geometry.dispose();
-        if (c.texturaRosto) {
-          mascara.geometry = construirMascaraFacial(c.proporcoes);
-          if (matMascara.map !== c.texturaRosto) {
-            matMascara.map = c.texturaRosto;
-            matMascara.needsUpdate = true;
-          }
-          mascara.visible = true;
-        } else {
-          mascara.geometry = new THREE.BufferGeometry();
+        mascara.geometry = construirMascaraFacial(c.proporcoes);
+        // A foto nunca entra direto: vai para a etapa própria, marcada no disco.
+        const desejada = semTextura ? null : (c.texturaRosto ?? null);
+        if (desejada !== texturaAplicada) texturaPendente = desejada;
+        if (!desejada) {
           mascara.visible = false;
+          texturaAplicada = null;
         }
       }
 
+      // Etapa 2: primeiro quadro (geometria + shaders), sem a foto.
+      await entrarEtapa('primeiro-quadro');
+      reconstruir();
+      sujo.current = false;
+      renderer.render(cena, camera);
+      gl.endFrameEXP?.();
+      await sairEtapa();
+
+      let aplicandoTextura = false;
       let ultimo = Date.now();
-      let quadroId = 0;
-      let ativo = true;
       const quadro = () => {
         if (!ativo) return;
         quadroId = requestAnimationFrame(quadro);
@@ -168,6 +200,25 @@ export function PalcoGL({
           if (sujo.current) {
             reconstruir();
             sujo.current = false;
+          }
+          // Etapa 3: a foto, isolada. Marca no disco ANTES de a GPU recebê-la.
+          if (texturaPendente && !aplicandoTextura) {
+            aplicandoTextura = true;
+            const tex = texturaPendente;
+            texturaPendente = null;
+            void emFila(async () => {
+              await entrarEtapa('textura');
+              if (!ativo) return;
+              matMascara.map = tex;
+              matMascara.needsUpdate = true;
+              mascara.visible = true;
+              texturaAplicada = tex;
+              renderer.render(cena, camera);
+              gl.endFrameEXP?.();
+              await sairEtapa();
+            }).finally(() => {
+              aplicandoTextura = false;
+            });
           }
           const agora = Date.now();
           const dt = Math.min(0.1, (agora - ultimo) / 1000);
@@ -186,24 +237,47 @@ export function PalcoGL({
         }
       };
       quadro();
+    };
 
-      limpar.current = () => {
-        ativo = false;
-        cancelAnimationFrame(quadroId);
-        for (const m of [cabeca, cabelo, mascara]) m.geometry.dispose();
-        matCabeca.dispose();
-        matCabelo.dispose();
-        matMascara.dispose();
-        renderer.dispose();
-      };
-    } catch (e) {
+    // Um palco de cada vez nas etapas arriscadas: a migalha no disco é uma só.
+    emFila(iniciar).catch(async (e) => {
+      await sairEtapa();
       setErro(String((e as Error)?.message ?? e));
+    });
+  }
+
+  async function reativar() {
+    setGuarda(await tentarDeNovo());
+    setErro(null);
+    setGeracao((g) => g + 1);
+  }
+
+  if (guarda.pausado) {
+    const onde = guarda.ultimaFalha ? NOME_ETAPA[guarda.ultimaFalha] : 'no 3D';
+    if (compacto) {
+      return (
+        <View style={[StyleSheet.absoluteFill, styles.avisoCaixa]}>
+          <Text style={styles.avisoCompacto}>3D pausado neste aparelho</Text>
+        </View>
+      );
     }
+    return (
+      <View style={[StyleSheet.absoluteFill, styles.avisoCaixa]}>
+        <Text style={styles.avisoTitulo}>3D PAUSADO NESTE APARELHO</Text>
+        <Text selectable style={styles.avisoTexto}>
+          Na última vez o app fechou {onde}. Para não fechar de novo, o 3D ficou pausado — o resto do
+          app funciona normalmente.
+        </Text>
+        <Pressable accessibilityRole="button" onPress={reativar} style={styles.avisoBotao}>
+          <Text style={styles.avisoBotaoTexto}>Tentar o 3D de novo</Text>
+        </Pressable>
+      </View>
+    );
   }
 
   if (erro) {
     return (
-      <View style={[StyleSheet.absoluteFill, styles.erroCaixa]}>
+      <View style={[StyleSheet.absoluteFill, styles.avisoCaixa]}>
         <Text selectable style={styles.erro}>
           O 3D falhou neste aparelho:{'\n\n'}
           {erro}
@@ -212,10 +286,24 @@ export function PalcoGL({
     );
   }
 
-  return <GLView style={style ?? StyleSheet.absoluteFill} onContextCreate={aoCriarContexto} />;
+  return (
+    <GLView key={geracao} style={style ?? StyleSheet.absoluteFill} onContextCreate={aoCriarContexto} />
+  );
 }
 
 const styles = StyleSheet.create({
-  erroCaixa: { padding: 16, justifyContent: 'center' },
+  avisoCaixa: { padding: 16, justifyContent: 'center', gap: 10 },
+  avisoTitulo: { fontSize: 13, fontWeight: '700', letterSpacing: 1, color: '#ECE4D2' },
+  avisoTexto: { fontSize: 13, lineHeight: 19, color: '#A3B2A0' },
+  avisoCompacto: { fontSize: 12, color: '#8FA694', textAlign: 'center' },
+  avisoBotao: {
+    alignSelf: 'flex-start',
+    minHeight: 44,
+    paddingHorizontal: 16,
+    borderRadius: 10,
+    backgroundColor: '#A97E2F',
+    justifyContent: 'center',
+  },
+  avisoBotaoTexto: { fontSize: 14, fontWeight: '600', color: '#221804' },
   erro: { fontSize: 11, lineHeight: 16, color: '#D9B268', fontFamily: 'monospace' },
 });
