@@ -2,46 +2,14 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { Display } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+import { perfilDoScan } from '@/lib/perfil';
+import { recomendar, type Manutencao } from '@/lib/recomendacao';
 
-// Recomendações para rosto quadrado (RN03: todo score traz motivos legíveis).
-// Na TASK-15 esta tabela sai daqui e vira o motor de regras por formato.
-const CORTES = [
-  {
-    id: 'textured-crop',
-    nome: 'TEXTURED CROP',
-    score: 94,
-    manutencao: 'Manutenção baixa',
-    motivos: ['Volume no topo alonga o rosto quadrado', 'Baixa manutenção para fio ondulado'],
-  },
-  {
-    id: 'mid-fade-topo',
-    nome: 'MID FADE COM TOPO MÉDIO',
-    score: 90,
-    manutencao: 'Manutenção média',
-    motivos: ['Laterais curtas afinam a mandíbula marcada', 'Combina com densidade média'],
-  },
-  {
-    id: 'franja-lateral',
-    nome: 'FRANJA LATERAL',
-    score: 85,
-    manutencao: 'Manutenção média',
-    motivos: ['Quebra a simetria e suaviza os ângulos', 'Disfarça entradas leves'],
-  },
-  {
-    id: 'pompadour-curto',
-    nome: 'POMPADOUR CURTO',
-    score: 82,
-    manutencao: 'Manutenção alta',
-    motivos: ['Altura no topo equilibra a largura da testa'],
-  },
-  {
-    id: 'buzz-cut',
-    nome: 'BUZZ CUT',
-    score: 76,
-    manutencao: 'Manutenção baixa',
-    motivos: ['Valoriza o formato do crânio'],
-  },
-];
+const MANUTENCAO: Record<Manutencao, string> = {
+  baixa: 'Manutenção baixa',
+  media: 'Manutenção média',
+  alta: 'Manutenção alta',
+};
 
 /** Score como etiqueta de latão — a única cor de estado vivo da casa. */
 function EtiquetaScore({ valor, grande }: { valor: number; grande?: boolean }) {
@@ -57,7 +25,8 @@ function EtiquetaScore({ valor, grande }: { valor: number; grande?: boolean }) {
 
 export default function Recomendacoes() {
   const cores = useTheme();
-  const [primeiro, ...resto] = CORTES;
+  const cortes = recomendar(perfilDoScan());
+  const [primeiro, ...resto] = cortes;
   const medios = resto.slice(0, 2);
   const compactos = resto.slice(2);
 
@@ -75,11 +44,11 @@ export default function Recomendacoes() {
       {/* Nº 1: prancheta completa — o ranking distribui aparato */}
       <View style={[styles.molduraExterna, { borderColor: cores.brass }]}>
         <View style={[styles.prancheta, { backgroundColor: cores.backgroundElement, borderColor: cores.frame }]}>
-          <View style={styles.prancheta_cabecalho}>
+          <View style={styles.pranchetaCabecalho}>
             <Text style={[styles.numeroGrande, { color: cores.brassStrong }]}>Nº 1</Text>
             <EtiquetaScore valor={primeiro.score} grande />
           </View>
-          <Text style={[styles.nomeGrande, { color: cores.text }]}>{primeiro.nome}</Text>
+          <Text style={[styles.nomeGrande, { color: cores.text }]}>{primeiro.nome.toUpperCase()}</Text>
           <View style={[styles.retrato, { backgroundColor: cores.mirror }]}>
             <Text style={[styles.retratoTexto, { color: cores.shellInkSecondary }]}>
               Imagem do corte (ilustrativa) — entra com o catálogo
@@ -91,42 +60,56 @@ export default function Recomendacoes() {
                 — {m}
               </Text>
             ))}
+            {primeiro.alertas.map((a) => (
+              <Text key={a} style={[styles.alerta, { color: cores.brassStrong }]}>
+                Atenção: {a}
+              </Text>
+            ))}
           </View>
-          <Text style={[styles.manutencao, { color: cores.textSecondary }]}>{primeiro.manutencao}</Text>
+          <Text style={[styles.manutencao, { color: cores.textSecondary }]}>
+            {MANUTENCAO[primeiro.manutencao]}
+          </Text>
         </View>
       </View>
 
       {/* Nº 2 e 3: placas médias */}
       {medios.map((corte, i) => (
         <View
-          key={corte.id}
+          key={corte.corteId}
           style={[styles.placa, { backgroundColor: cores.backgroundElement, borderColor: cores.frame }]}
         >
           <View style={styles.placaCabecalho}>
             <Text style={[styles.numero, { color: cores.brassStrong }]}>Nº {i + 2}</Text>
-            <Text style={[styles.nome, { color: cores.text }]}>{corte.nome}</Text>
+            <Text style={[styles.nome, { color: cores.text }]}>{corte.nome.toUpperCase()}</Text>
             <EtiquetaScore valor={corte.score} />
           </View>
           <Text style={[styles.motivo, { color: cores.textSecondary }]}>— {corte.motivos[0]}</Text>
+          {corte.alertas.length > 0 && (
+            <Text style={[styles.alerta, { color: cores.brassStrong }]}>
+              Atenção: {corte.alertas[0]}
+            </Text>
+          )}
         </View>
       ))}
 
-      {/* Nº 4 e 5: linhas compactas */}
-      <View style={[styles.quadroCompacto, { borderColor: cores.frame }]}>
-        {compactos.map((corte, i) => (
-          <View
-            key={corte.id}
-            style={[
-              styles.linhaCompacta,
-              i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: cores.frame },
-            ]}
-          >
-            <Text style={[styles.numero, { color: cores.brassStrong }]}>Nº {i + 4}</Text>
-            <Text style={[styles.nomeCompacto, { color: cores.text }]}>{corte.nome}</Text>
-            <Text style={[styles.scoreCompacto, { color: cores.brassStrong }]}>{corte.score}</Text>
-          </View>
-        ))}
-      </View>
+      {/* Demais: linhas compactas */}
+      {compactos.length > 0 && (
+        <View style={[styles.quadroCompacto, { borderColor: cores.frame }]}>
+          {compactos.map((corte, i) => (
+            <View
+              key={corte.corteId}
+              style={[
+                styles.linhaCompacta,
+                i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: cores.frame },
+              ]}
+            >
+              <Text style={[styles.numero, { color: cores.brassStrong }]}>Nº {i + 4}</Text>
+              <Text style={[styles.nomeCompacto, { color: cores.text }]}>{corte.nome.toUpperCase()}</Text>
+              <Text style={[styles.scoreCompacto, { color: cores.brassStrong }]}>{corte.score}</Text>
+            </View>
+          ))}
+        </View>
+      )}
 
       {/* A lista termina aqui por enquanto: tocar numa placa passa a abrir o editor 3D (E8). */}
       <View style={styles.avisoBloco}>
@@ -146,7 +129,7 @@ const styles = StyleSheet.create({
   aviso: { fontSize: 11, letterSpacing: 1, textAlign: 'center' },
   molduraExterna: { borderWidth: 1.5, borderRadius: 18, padding: 4 },
   prancheta: { borderWidth: 1, borderRadius: 14, padding: 18, gap: 10 },
-  prancheta_cabecalho: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  pranchetaCabecalho: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   numeroGrande: { fontFamily: Display.family, fontSize: 18, letterSpacing: 1.4 },
   nomeGrande: { fontFamily: Display.family, fontSize: 24, letterSpacing: 1, lineHeight: 30 },
   retrato: {
@@ -159,6 +142,7 @@ const styles = StyleSheet.create({
   retratoTexto: { fontSize: 12, textAlign: 'center' },
   motivos: { gap: 4 },
   motivo: { fontSize: 14, lineHeight: 20 },
+  alerta: { fontSize: 13, lineHeight: 19 },
   manutencao: { fontSize: 12, letterSpacing: 0.4 },
   etiqueta: {
     minWidth: 44,
