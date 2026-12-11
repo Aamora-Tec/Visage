@@ -28,6 +28,15 @@ export const CORTES_3D: Record<string, ParametrosCorte> = {
   'slick-back': { topo: 0.16, lateral: 0.07, costas: 0.16, franja: 0.06, cor: '#2E2218' },
   caesar: { topo: 0.1, lateral: 0.05, costas: 0.06, franja: 0.1, cor: '#2E2218' },
   'undercut-solto': { topo: 0.22, lateral: 0.025, costas: 0.04, franja: 0.16, cor: '#2E2218' },
+  pixie: { topo: 0.13, lateral: 0.07, costas: 0.08, franja: 0.15, cor: '#2E2218' },
+  'bob-classico': { topo: 0.1, lateral: 0.3, costas: 0.32, franja: 0.16, cor: '#2E2218' },
+  'long-bob': { topo: 0.1, lateral: 0.38, costas: 0.42, franja: 0.15, cor: '#2E2218' },
+  'camadas-longas': { topo: 0.12, lateral: 0.5, costas: 0.56, franja: 0.13, cor: '#2E2218' },
+  'corte-reto-longo': { topo: 0.1, lateral: 0.55, costas: 0.6, franja: 0.1, cor: '#2E2218' },
+  shag: { topo: 0.18, lateral: 0.3, costas: 0.35, franja: 0.2, cor: '#2E2218' },
+  'wolf-cut': { topo: 0.22, lateral: 0.28, costas: 0.36, franja: 0.18, cor: '#2E2218' },
+  'franja-cortina': { topo: 0.14, lateral: 0.26, costas: 0.3, franja: 0.3, cor: '#2E2218' },
+  'big-chop': { topo: 0.12, lateral: 0.1, costas: 0.11, franja: 0.11, cor: '#1D150F' },
 };
 
 export const CORTE_3D_PADRAO: ParametrosCorte = { topo: 0.15, lateral: 0.05, costas: 0.06, franja: 0.12, cor: '#2E2218' };

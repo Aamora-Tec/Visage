@@ -7,6 +7,7 @@ export const PERFIL_DEMO: Perfil = {
   tipoFio: 'ondulado',
   densidade: 'media',
   linha: 'entradas-leves',
+  comprimento: 'qualquer',
 };
 
 let perfil: Perfil = PERFIL_DEMO;

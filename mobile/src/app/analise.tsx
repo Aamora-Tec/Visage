@@ -16,6 +16,8 @@ import { useTheme } from '@/hooks/use-theme';
 import { analisarFotoFrontal } from '@/lib/detector-rosto';
 import { definirMedidas, definirPerfil, PERFIL_DEMO } from '@/lib/perfil';
 import type { Densidade, FormatoRosto, LinhaCabelo, Perfil, TipoFio } from '@/lib/recomendacao';
+
+type ComprimentoAlvo = NonNullable<Perfil['comprimento']>;
 import { fotosDoScan } from '@/lib/scan';
 
 const FORMATOS: { valor: FormatoRosto; rotulo: string }[] = [
@@ -42,6 +44,12 @@ const LINHAS: { valor: LinhaCabelo; rotulo: string }[] = [
   { valor: 'cheia', rotulo: 'Cheia' },
   { valor: 'entradas-leves', rotulo: 'Entradas leves' },
   { valor: 'entradas-marcadas', rotulo: 'Entradas marcadas' },
+];
+const COMPRIMENTOS: { valor: ComprimentoAlvo; rotulo: string }[] = [
+  { valor: 'qualquer', rotulo: 'Tanto faz' },
+  { valor: 'curto', rotulo: 'Curto' },
+  { valor: 'medio', rotulo: 'Médio' },
+  { valor: 'longo', rotulo: 'Longo' },
 ];
 
 const CHIP_LARGURA = 86;
@@ -204,6 +212,12 @@ export default function Analise() {
         aoMudar={(v) => mudar('densidade', v)}
       />
       <Seletor titulo="Linha do cabelo" opcoes={LINHAS} valor={perfil.linha} aoMudar={(v) => mudar('linha', v)} />
+      <Seletor
+        titulo="Comprimento desejado"
+        opcoes={COMPRIMENTOS}
+        valor={perfil.comprimento ?? 'qualquer'}
+        aoMudar={(v) => mudar('comprimento', v)}
+      />
 
       <View style={styles.respiro} />
 

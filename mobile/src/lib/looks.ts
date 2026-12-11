@@ -14,6 +14,7 @@ export type Look = {
   motivos: string[];
   alertas: string[];
   manutencao: Recomendacao['manutencao'];
+  comprimento?: Recomendacao['comprimento'];
   versaoRegras: number;
   perfil: Perfil;
   criadoEm: string;
@@ -28,7 +29,10 @@ export async function listarLooks(): Promise<Look[]> {
   }
 }
 
-export async function salvarLook(recomendacao: Recomendacao, perfil: Perfil): Promise<Look> {
+export async function salvarLook(
+  recomendacao: Omit<Look, 'id' | 'perfil' | 'criadoEm'>,
+  perfil: Perfil
+): Promise<Look> {
   const look: Look = {
     id: `${recomendacao.corteId}-${Date.now()}`,
     corteId: recomendacao.corteId,
@@ -37,6 +41,7 @@ export async function salvarLook(recomendacao: Recomendacao, perfil: Perfil): Pr
     motivos: recomendacao.motivos,
     alertas: recomendacao.alertas,
     manutencao: recomendacao.manutencao,
+    comprimento: recomendacao.comprimento,
     versaoRegras: recomendacao.versaoRegras,
     perfil,
     criadoEm: new Date().toISOString(),
