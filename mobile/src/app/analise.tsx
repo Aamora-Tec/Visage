@@ -14,7 +14,7 @@ import {
 import { Display } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { analisarFotoFrontal } from '@/lib/detector-rosto';
-import { definirPerfil, PERFIL_DEMO } from '@/lib/perfil';
+import { definirMedidas, definirPerfil, PERFIL_DEMO } from '@/lib/perfil';
 import type { Densidade, FormatoRosto, LinhaCabelo, Perfil, TipoFio } from '@/lib/recomendacao';
 import { fotosDoScan } from '@/lib/scan';
 
@@ -154,10 +154,12 @@ export default function Analise() {
       const resultado = frontal ? await analisarFotoFrontal(frontal.uri) : null;
       if (!ativo) return;
       if (resultado) {
+        definirMedidas(resultado.medidas);
         setPerfil((p) => ({ ...p, formato: resultado.formato }));
         setConfianca(resultado.confianca);
         setEstado('automatica');
       } else {
+        definirMedidas(null);
         setEstado('manual');
       }
     })();

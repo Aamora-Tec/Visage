@@ -59,6 +59,7 @@ export default function RootLayout() {
         <Stack.Screen name="analise" options={{ title: 'ANÁLISE' }} />
         <Stack.Screen name="recomendacoes" options={{ title: 'CORTES PARA VOCÊ' }} />
         <Stack.Screen name="corte" options={{ title: 'FICHA DO CORTE' }} />
+        <Stack.Screen name="preview" options={{ title: 'PREVIEW 3D' }} />
       </Stack>
     </ThemeProvider>
   );
