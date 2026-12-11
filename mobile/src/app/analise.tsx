@@ -13,24 +13,40 @@ import {
 
 import { Display } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+import { analisarFotoFrontal } from '@/lib/detector-rosto';
+import { definirPerfil, PERFIL_DEMO } from '@/lib/perfil';
+import type { Densidade, FormatoRosto, LinhaCabelo, Perfil, TipoFio } from '@/lib/recomendacao';
+import { fotosDoScan } from '@/lib/scan';
 
-// Resultado da análise (RF09-RF14). Os valores viram saída real do MediaPipe
-// na TASK-14; por enquanto é o contrato visual com dados fixos.
-const ANALISE = [
-  { campo: 'Formato do rosto', valor: 'Quadrado', confianca: 87 },
-  { campo: 'Tipo de fio', valor: 'Ondulado (2A)', confianca: 74 },
-  { campo: 'Densidade', valor: 'Média', confianca: 69 },
-  { campo: 'Linha do cabelo', valor: 'Entradas leves', confianca: 81 },
+const FORMATOS: { valor: FormatoRosto; rotulo: string }[] = [
+  { valor: 'oval', rotulo: 'Oval' },
+  { valor: 'redondo', rotulo: 'Redondo' },
+  { valor: 'quadrado', rotulo: 'Quadrado' },
+  { valor: 'retangular', rotulo: 'Retangular' },
+  { valor: 'coracao', rotulo: 'Coração' },
+  { valor: 'diamante', rotulo: 'Diamante' },
+  { valor: 'triangular', rotulo: 'Triangular' },
+];
+const FIOS: { valor: TipoFio; rotulo: string }[] = [
+  { valor: 'liso', rotulo: 'Liso' },
+  { valor: 'ondulado', rotulo: 'Ondulado' },
+  { valor: 'cacheado', rotulo: 'Cacheado' },
+  { valor: 'crespo', rotulo: 'Crespo' },
+];
+const DENSIDADES: { valor: Densidade; rotulo: string }[] = [
+  { valor: 'baixa', rotulo: 'Baixa' },
+  { valor: 'media', rotulo: 'Média' },
+  { valor: 'alta', rotulo: 'Alta' },
+];
+const LINHAS: { valor: LinhaCabelo; rotulo: string }[] = [
+  { valor: 'cheia', rotulo: 'Cheia' },
+  { valor: 'entradas-leves', rotulo: 'Entradas leves' },
+  { valor: 'entradas-marcadas', rotulo: 'Entradas marcadas' },
 ];
 
 const CHIP_LARGURA = 86;
 
-/**
- * Lei única da confiança: sempre o mesmo chip com preenchimento parcial em latão.
- * O rótulo tem duas camadas (tinta clara sobre o trilho, tinta de latão dentro do
- * preenchimento) para manter AA nos dois temas. O preenchimento anima até o valor
- * na entrada — o momento autoral da tela — e respeita Reduzir Movimento.
- */
+/** Lei única da confiança: o mesmo chip com preenchimento parcial em latão. */
 function ChipConfianca({ valor }: { valor: number }) {
   const cores = useTheme();
   const largura = useRef(new Animated.Value(0)).current;
@@ -55,10 +71,7 @@ function ChipConfianca({ valor }: { valor: number }) {
     };
   }, [largura, valor]);
 
-  const larguraPct = largura.interpolate({
-    inputRange: [0, 100],
-    outputRange: ['0%', '100%'],
-  });
+  const larguraPct = largura.interpolate({ inputRange: [0, 100], outputRange: ['0%', '100%'] });
 
   return (
     <View
@@ -75,37 +88,126 @@ function ChipConfianca({ valor }: { valor: number }) {
   );
 }
 
+function Seletor<T extends string>({
+  titulo,
+  opcoes,
+  valor,
+  aoMudar,
+  extra,
+}: {
+  titulo: string;
+  opcoes: { valor: T; rotulo: string }[];
+  valor: T;
+  aoMudar: (v: T) => void;
+  extra?: React.ReactNode;
+}) {
+  const cores = useTheme();
+  return (
+    <View style={styles.grupo}>
+      <View style={styles.grupoCabecalho}>
+        <Text style={[styles.grupoTitulo, { color: cores.textSecondary }]}>{titulo}</Text>
+        {extra}
+      </View>
+      <View style={styles.opcoes}>
+        {opcoes.map((o) => {
+          const ativa = o.valor === valor;
+          return (
+            <Pressable
+              key={o.valor}
+              accessibilityRole="button"
+              accessibilityState={{ selected: ativa }}
+              onPress={() => aoMudar(o.valor)}
+              style={({ pressed }) => [
+                styles.opcao,
+                { borderColor: cores.frame, backgroundColor: cores.backgroundElement },
+                ativa && { backgroundColor: cores.brass, borderColor: cores.brass },
+                pressed && !ativa && { backgroundColor: cores.backgroundSelected },
+              ]}
+            >
+              <Text
+                style={[
+                  styles.opcaoTexto,
+                  { color: ativa ? cores.brassInk : cores.text },
+                  ativa && { fontFamily: Display.familySemi },
+                ]}
+              >
+                {o.rotulo}
+              </Text>
+            </Pressable>
+          );
+        })}
+      </View>
+    </View>
+  );
+}
+
 export default function Analise() {
   const cores = useTheme();
+  const [perfil, setPerfil] = useState<Perfil>(PERFIL_DEMO);
+  const [confianca, setConfianca] = useState<number | null>(null);
+  const [estado, setEstado] = useState<'analisando' | 'automatica' | 'manual'>('analisando');
+
+  useEffect(() => {
+    let ativo = true;
+    (async () => {
+      const frontal = fotosDoScan().find((f) => f.pose === 'frontal');
+      const resultado = frontal ? await analisarFotoFrontal(frontal.uri) : null;
+      if (!ativo) return;
+      if (resultado) {
+        setPerfil((p) => ({ ...p, formato: resultado.formato }));
+        setConfianca(resultado.confianca);
+        setEstado('automatica');
+      } else {
+        setEstado('manual');
+      }
+    })();
+    return () => {
+      ativo = false;
+    };
+  }, []);
+
+  function mudar<K extends keyof Perfil>(campo: K, valor: Perfil[K]) {
+    setPerfil((p) => ({ ...p, [campo]: valor }));
+    if (campo === 'formato') setConfianca(null); // correção manual assume (RF14)
+  }
+
+  function verCortes() {
+    definirPerfil(perfil);
+    router.push('/recomendacoes');
+  }
 
   return (
     <ScrollView contentContainerStyle={styles.tela}>
       <Text style={[styles.secao, { color: cores.text }]}>SEU PERFIL CAPILAR</Text>
-
-      <View style={[styles.quadro, { backgroundColor: cores.backgroundElement, borderColor: cores.frame }]}>
-        {ANALISE.map((item, i) => (
-          <View
-            key={item.campo}
-            style={[styles.linha, i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: cores.frame }]}
-          >
-            <View style={styles.linhaTextos}>
-              <Text style={[styles.campo, { color: cores.textSecondary }]}>{item.campo}</Text>
-              <Text style={[styles.valor, { color: cores.text }]}>{item.valor}</Text>
-            </View>
-            <ChipConfianca valor={item.confianca} />
-          </View>
-        ))}
-      </View>
-
-      <Text style={[styles.aviso, { color: cores.textSecondary }]}>
-        Algo não bate? Você vai poder corrigir cada item — isso melhora as sugestões.
+      <Text style={[styles.subtitulo, { color: cores.textSecondary }]}>
+        {estado === 'analisando' && 'Medindo as proporções do seu rosto…'}
+        {estado === 'automatica' &&
+          'Formato medido na sua foto frontal, aqui no aparelho. Corrija qualquer item — isso melhora as sugestões.'}
+        {estado === 'manual' &&
+          'Não deu para medir o rosto nesta foto — selecione cada item. Suas escolhas guiam as sugestões.'}
       </Text>
+
+      <Seletor
+        titulo="Formato do rosto"
+        opcoes={FORMATOS}
+        valor={perfil.formato}
+        aoMudar={(v) => mudar('formato', v)}
+        extra={confianca != null ? <ChipConfianca valor={confianca} /> : undefined}
+      />
+      <Seletor titulo="Tipo de fio" opcoes={FIOS} valor={perfil.tipoFio} aoMudar={(v) => mudar('tipoFio', v)} />
+      <Seletor
+        titulo="Densidade"
+        opcoes={DENSIDADES}
+        valor={perfil.densidade}
+        aoMudar={(v) => mudar('densidade', v)}
+      />
+      <Seletor titulo="Linha do cabelo" opcoes={LINHAS} valor={perfil.linha} aoMudar={(v) => mudar('linha', v)} />
 
       <View style={styles.respiro} />
 
       <Pressable
         accessibilityRole="button"
-        onPress={() => router.push('/recomendacoes')}
+        onPress={verCortes}
         style={({ pressed }) => [
           styles.botao,
           { backgroundColor: pressed ? cores.brassPressed : cores.brass },
@@ -120,18 +222,20 @@ export default function Analise() {
 const styles = StyleSheet.create({
   tela: { flexGrow: 1, padding: 24, gap: 18 },
   secao: { fontFamily: Display.family, fontSize: 21, letterSpacing: 1.6, marginTop: 8 },
-  quadro: { borderWidth: 1, borderRadius: 14 },
-  linha: {
-    paddingHorizontal: 16,
-    paddingVertical: 14,
-    flexDirection: 'row',
+  subtitulo: { fontSize: 14, lineHeight: 20 },
+  grupo: { gap: 10 },
+  grupoCabecalho: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  grupoTitulo: { fontSize: 13, letterSpacing: 0.4 },
+  opcoes: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  opcao: {
+    minHeight: 44,
+    borderRadius: 10,
+    borderWidth: 1,
+    paddingHorizontal: 14,
     alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: 12,
+    justifyContent: 'center',
   },
-  linhaTextos: { gap: 2, flexShrink: 1 },
-  campo: { fontSize: 13 },
-  valor: { fontSize: 16, fontFamily: Display.familySemi },
+  opcaoTexto: { fontSize: 14 },
   chip: {
     width: CHIP_LARGURA,
     height: 28,
@@ -141,20 +245,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   chipPreenchido: { position: 'absolute', top: 0, bottom: 0, left: 0, overflow: 'hidden' },
-  chipJanela: {
-    width: CHIP_LARGURA,
-    height: '100%',
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
+  chipJanela: { width: CHIP_LARGURA, height: '100%', justifyContent: 'center', alignItems: 'center' },
   chipTexto: { fontSize: 13, fontFamily: Display.familyBold },
-  aviso: { fontSize: 13, lineHeight: 19 },
   respiro: { flexGrow: 1, minHeight: 8 },
-  botao: {
-    minHeight: 52,
-    borderRadius: 12,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
+  botao: { minHeight: 52, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
   botaoTexto: { fontSize: 17, fontFamily: Display.familySemi },
 });
