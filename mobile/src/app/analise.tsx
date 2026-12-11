@@ -13,10 +13,12 @@ import {
 
 import { Display } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+import { analisarNaNuvem } from '@/lib/analise-ia';
 import { analisarFotoFrontal } from '@/lib/detector-rosto';
 import { definirMedidas, definirPerfil, medidasDoScan, PERFIL_DEMO } from '@/lib/perfil';
 import type { Densidade, FormatoRosto, LinhaCabelo, Perfil, TipoFio } from '@/lib/recomendacao';
-import { fotosDoScan, salvarContextoDoScan } from '@/lib/scan';
+import { aplicarRespostaIA, type CampoAnalisado, type Confiancas, type RespostaIA } from '@/lib/resultado-ia';
+import { carregarScanSalvo, fotosDoScan, salvarAnaliseIA, salvarContextoDoScan } from '@/lib/scan';
 
 type ComprimentoAlvo = NonNullable<Perfil['comprimento']>;
 
@@ -149,30 +151,52 @@ function Seletor<T extends string>({
   );
 }
 
+/** Análise salva com o scan; sem ela, pede ao visage-api (uma vez por scan). */
+async function respostaDaIA(): Promise<{ resposta: RespostaIA | null; motivo?: string }> {
+  const salvo = await carregarScanSalvo();
+  if (salvo?.analiseIA) return { resposta: salvo.analiseIA };
+  const nova = await analisarNaNuvem([...fotosDoScan()]);
+  if (nova.resposta) void salvarAnaliseIA(nova.resposta);
+  return nova;
+}
+
 export default function Analise() {
   const cores = useTheme();
   const [perfil, setPerfil] = useState<Perfil>(PERFIL_DEMO);
-  const [confianca, setConfianca] = useState<number | null>(null);
-  const [estado, setEstado] = useState<'analisando' | 'automatica' | 'manual'>('analisando');
+  const [confiancas, setConfiancas] = useState<Confiancas>({});
+  const [estado, setEstado] = useState<'analisando' | 'ia' | 'automatica' | 'manual'>('analisando');
   const [motivo, setMotivo] = useState<string | null>(null);
+  const [leitura, setLeitura] = useState<string | null>(null);
 
   useEffect(() => {
     let ativo = true;
     (async () => {
       const frontal = fotosDoScan().find((f) => f.pose === 'frontal');
-      const analise = frontal
-        ? await analisarFotoFrontal(frontal.uri)
-        : { resultado: null, motivo: 'scan sem foto frontal' };
+      // ML Kit (no aparelho) mede as proporções que o 3D usa; a IA classifica tudo.
+      const [local, nuvem] = await Promise.all([
+        frontal ? analisarFotoFrontal(frontal.uri) : Promise.resolve({ resultado: null, motivo: 'scan sem foto frontal' }),
+        respostaDaIA(),
+      ]);
       if (!ativo) return;
-      const resultado = analise.resultado;
-      setMotivo(analise.motivo ?? null);
-      if (resultado) {
-        definirMedidas(resultado.medidas);
-        setPerfil((p) => ({ ...p, formato: resultado.formato }));
-        setConfianca(resultado.confianca);
+      definirMedidas(local.resultado?.medidas ?? null);
+
+      if (nuvem.resposta?.fotoUtil) {
+        const aplicado = aplicarRespostaIA(PERFIL_DEMO, nuvem.resposta);
+        setPerfil(aplicado.perfil);
+        setConfiancas(aplicado.confiancas);
+        setLeitura(nuvem.resposta.motivo || null);
+        setEstado('ia');
+        return;
+      }
+      const motivoIA = nuvem.resposta ? `a IA não aproveitou as fotos (${nuvem.resposta.motivo})` : nuvem.motivo;
+      if (local.resultado) {
+        const r = local.resultado;
+        setPerfil((p) => ({ ...p, formato: r.formato }));
+        setConfiancas({ formato: r.confianca });
+        setMotivo(motivoIA ?? null);
         setEstado('automatica');
       } else {
-        definirMedidas(null);
+        setMotivo([motivoIA, local.motivo].filter(Boolean).join('; ') || null);
         setEstado('manual');
       }
     })();
@@ -183,7 +207,13 @@ export default function Analise() {
 
   function mudar<K extends keyof Perfil>(campo: K, valor: Perfil[K]) {
     setPerfil((p) => ({ ...p, [campo]: valor }));
-    if (campo === 'formato') setConfianca(null); // correção manual assume (RF14)
+    // Correção manual assume (RF14): o chip daquele item sai.
+    setConfiancas((c) => {
+      if (!(campo in c)) return c;
+      const resto = { ...c };
+      delete resto[campo as CampoAnalisado];
+      return resto;
+    });
   }
 
   function montarModelo() {
@@ -192,17 +222,25 @@ export default function Analise() {
     router.push('/modelo');
   }
 
+  const chip = (campo: CampoAnalisado) =>
+    confiancas[campo] != null ? <ChipConfianca valor={confiancas[campo]!} /> : undefined;
+
   return (
     <ScrollView contentContainerStyle={styles.tela}>
       <Text style={[styles.secao, { color: cores.text }]}>SEU PERFIL CAPILAR</Text>
       <Text style={[styles.subtitulo, { color: cores.textSecondary }]}>
-        {estado === 'analisando' && 'Medindo as proporções do seu rosto…'}
+        {estado === 'analisando' && 'Analisando suas fotos…'}
+        {estado === 'ia' &&
+          'Preenchido pela análise das suas fotos. Corrija qualquer item — isso melhora as sugestões.'}
         {estado === 'automatica' &&
-          'Formato medido na sua foto frontal, aqui no aparelho. Corrija qualquer item — isso melhora as sugestões.'}
+          'Formato medido na sua foto frontal, aqui no aparelho. Confira os outros itens — eles guiam as sugestões.'}
         {estado === 'manual' &&
-          'Não deu para medir o rosto nesta foto — selecione cada item. Suas escolhas guiam as sugestões.'}
+          'Não deu para analisar as fotos agora — selecione cada item. Suas escolhas guiam as sugestões.'}
       </Text>
-      {estado === 'manual' && motivo ? (
+      {estado === 'ia' && leitura ? (
+        <Text style={[styles.motivo, { color: cores.textSecondary }]}>{leitura}</Text>
+      ) : null}
+      {(estado === 'manual' || estado === 'automatica') && motivo ? (
         <Text selectable style={[styles.motivo, { color: cores.textSecondary }]}>
           Motivo: {motivo}
         </Text>
@@ -213,16 +251,29 @@ export default function Analise() {
         opcoes={FORMATOS}
         valor={perfil.formato}
         aoMudar={(v) => mudar('formato', v)}
-        extra={confianca != null ? <ChipConfianca valor={confianca} /> : undefined}
+        extra={chip('formato')}
       />
-      <Seletor titulo="Tipo de fio" opcoes={FIOS} valor={perfil.tipoFio} aoMudar={(v) => mudar('tipoFio', v)} />
+      <Seletor
+        titulo="Tipo de fio"
+        opcoes={FIOS}
+        valor={perfil.tipoFio}
+        aoMudar={(v) => mudar('tipoFio', v)}
+        extra={chip('tipoFio')}
+      />
       <Seletor
         titulo="Densidade"
         opcoes={DENSIDADES}
         valor={perfil.densidade}
         aoMudar={(v) => mudar('densidade', v)}
+        extra={chip('densidade')}
       />
-      <Seletor titulo="Linha do cabelo" opcoes={LINHAS} valor={perfil.linha} aoMudar={(v) => mudar('linha', v)} />
+      <Seletor
+        titulo="Linha do cabelo"
+        opcoes={LINHAS}
+        valor={perfil.linha}
+        aoMudar={(v) => mudar('linha', v)}
+        extra={chip('linha')}
+      />
       <Seletor
         titulo="Comprimento desejado"
         opcoes={COMPRIMENTOS}

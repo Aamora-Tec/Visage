@@ -20,11 +20,16 @@ const PONTOS = [
   },
   {
     titulo: 'Para quê',
-    texto: 'Medir as proporções do seu rosto e sugerir cortes de cabelo. Só isso.',
+    texto: 'Identificar o formato do seu rosto e o tipo, a densidade e a linha do seu cabelo, e sugerir cortes. Só isso.',
   },
   {
     titulo: 'Onde fica',
-    texto: 'Nesta versão, tudo acontece no seu aparelho. As fotos e análises não são enviadas a nenhum servidor.',
+    texto: 'As fotos ficam guardadas só no seu aparelho. Um único scan fica salvo: começar outro apaga o anterior.',
+  },
+  {
+    titulo: 'Análise por IA',
+    texto:
+      'Para preencher sua análise, até 3 fotos do scan, reduzidas, são enviadas com conexão segura ao serviço do Visage, que as repassa à IA da Anthropic (Claude) para classificar rosto e cabelo. Nem o Visage nem a Anthropic usam as fotos para outro fim ou para treinar modelos; o serviço do Visage não grava as fotos e só guarda a contagem de uso. A Anthropic pode reter os dados por um período limitado, para segurança, conforme a política dela.',
   },
   {
     titulo: 'Seu controle',

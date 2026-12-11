@@ -134,7 +134,7 @@ Cada um com meta mensurável.
 
 ### Segurança e privacidade
 - RNF11. Dados em trânsito com TLS 1.3. Dados em repouso com AES-256, chaves em KMS.
-- RNF12. Processamento no aparelho sempre que viável (detecção e validação). Só envia ao servidor o necessário para a reconstrução 3D.
+- RNF12. Processamento no aparelho sempre que viável (detecção e validação). Só envia ao servidor o necessário: até 3 fotos reduzidas para a classificação por IA (visage-api, TASK-45) e, no futuro, para a reconstrução 3D. O visage-api não grava as fotos; o resultado da classificação fica salvo no aparelho junto do scan.
 - RNF13. Fotos brutas no servidor com retenção máxima de 24 horas após a geração do modelo, salvo se o usuário optar por guardar.
 - RNF14. Conformidade com LGPD (art. 5 inciso II e art. 11, dado biométrico). Relatório de impacto (RIPD), encarregado (DPO) indicado, registro de consentimento, direitos de acesso, correção e exclusão.
 - RNF15. Autenticação com OAuth 2.1 mais refresh token rotativo. Autorização por escopo, isolamento por usuário em todas as consultas.

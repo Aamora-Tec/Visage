@@ -1,12 +1,13 @@
 // Consentimento biométrico (RN01/RF02): específico, registrado com data e
-// versão do termo, revogável. Nesta versão tudo é local — as fotos e os dados
-// nunca saem do aparelho, e revogar apaga o que existe.
+// versão do termo, revogável. As fotos ficam no aparelho; até 3 delas vão, só
+// no momento da análise, ao visage-api e à IA (TASK-45). Revogar apaga o que existe.
 
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 import { apagarScanSalvo } from './scan';
 
-export const VERSAO_TERMO = '2026-12-11.1';
+// .2: entrou o envio das fotos para a análise por IA — aceite antigo não vale.
+export const VERSAO_TERMO = '2026-12-11.2';
 
 const CHAVE_CONSENTIMENTO = 'visage.consentimento';
 export const CHAVE_LOOKS = 'visage.looks';

@@ -6,9 +6,9 @@ Gestão do projeto: workspace Visage no Nexus (as tasks viram issues aqui automa
 
 ## O fluxo do MVP
 
-consentimento LGPD → scan guiado (câmera frontal, 5 poses, validação de pose na foto) → análise (formato do rosto medido com ML Kit; fio, densidade, linha e comprimento desejado corrigíveis) → modelo 3D confirmável (cabeça nas medidas) → recomendações por regras de visagismo (21 cortes, motivos e alertas, placas com preview 3D) → ficha do corte (3D editável com sliders e cores, salvar look, compartilhar).
+consentimento LGPD → scan guiado (câmera frontal, 5 poses, validação de pose na foto) → análise (formato do rosto, tipo de fio, densidade e linha do cabelo preenchidos pela IA a partir das fotos, com o ML Kit como reserva para o formato; tudo corrigível, mais o comprimento desejado) → modelo 3D confirmável (cabeça nas medidas) → recomendações por regras de visagismo (21 cortes, motivos e alertas, placas com preview 3D) → ficha do corte (3D editável com sliders e cores, salvar look, compartilhar).
 
-Tudo roda no aparelho: nenhuma foto sai do telefone nesta versão.
+As fotos ficam no aparelho. Na tela de análise, até 3 fotos reduzidas vão ao `visage-api` (pasta `server/`, em https://visage-api.aamora.com.br), que as classifica com o Claude e não grava nada. O termo de consentimento diz isso ao usuário.
 
 ## Estrutura
 

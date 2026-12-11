@@ -112,6 +112,8 @@ jobs:
       CCACHE_COMPILERCHECK: content
       CCACHE_SLOPPINESS: pch_defines,time_macros,include_file_mtime,include_file_ctime
       CCACHE_MAXSIZE: 2G
+      # Chave que o app manda ao visage-api (TASK-45); o Metro embute EXPO_PUBLIC_* no bundle.
+      EXPO_PUBLIC_VISAGE_APP_KEY: ${{ secrets.VISAGE_APP_KEY }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
