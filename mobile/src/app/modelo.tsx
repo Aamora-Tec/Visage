@@ -1,6 +1,7 @@
 import { router } from 'expo-router';
-import { useMemo, useRef } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { PanResponder, Pressable, StyleSheet, Text, View } from 'react-native';
+import type * as THREE from 'three';
 
 import { CenaCorte, type RotacaoRef } from '@/components/cena-corte';
 import { Canvas } from '@/components/fiber';
@@ -9,6 +10,8 @@ import { Display } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { proporcoesDeMedidas } from '@/lib/cabeca3d';
 import { medidasDoScan } from '@/lib/perfil';
+import { fotosDoScan } from '@/lib/scan';
+import { carregarTextura } from '@/lib/textura';
 
 /**
  * Confirmação do modelo (fluxo do MVP): depois do scan e da análise, o app
@@ -18,6 +21,21 @@ export default function Modelo() {
   const cores = useTheme();
   const medidas = medidasDoScan();
   const proporcoes = useMemo(() => proporcoesDeMedidas(medidas), [medidas]);
+  const [texturaRosto, setTexturaRosto] = useState<THREE.Texture | null>(null);
+
+  useEffect(() => {
+    let ativo = true;
+    const frontal = fotosDoScan().find((f) => f.pose === 'frontal');
+    if (frontal) {
+      carregarTextura(frontal.uri).then((t) => {
+        if (ativo) setTexturaRosto(t);
+        else t?.dispose?.();
+      });
+    }
+    return () => {
+      ativo = false;
+    };
+  }, []);
 
   const rotacao: RotacaoRef = useRef({ y: 0.4, x: 0.05 });
   const ultimo = useRef({ y: 0.4, x: 0.05 });
@@ -45,7 +63,7 @@ export default function Modelo() {
       >
         <Palco3DSeguro>
           <Canvas camera={{ position: [0, 0.08, 3.9], fov: 32 }}>
-            <CenaCorte proporcoes={proporcoes} rotacao={rotacao} />
+            <CenaCorte proporcoes={proporcoes} rotacao={rotacao} texturaRosto={texturaRosto} />
           </Canvas>
         </Palco3DSeguro>
         <Text style={[styles.dica, { color: cores.shellInkSecondary }]}>
@@ -56,7 +74,9 @@ export default function Modelo() {
       <Text style={[styles.titulo, { color: cores.text }]}>SEU MODELO 3D</Text>
       <Text style={[styles.texto, { color: cores.textSecondary }]}>
         {medidas
-          ? 'Montado com as proporções medidas na sua foto frontal: comprimento do rosto, testa, maçãs e mandíbula. É uma base estilizada — os cortes vestem este modelo.'
+          ? texturaRosto
+            ? 'Suas proporções medidas e a sua foto frontal projetada no modelo. É uma base estilizada — os cortes vestem este modelo.'
+            : 'Montado com as proporções medidas na sua foto frontal: comprimento do rosto, testa, maçãs e mandíbula. É uma base estilizada — os cortes vestem este modelo.'
           : 'Sem medidas desta sessão, o modelo usa proporções padrão. Refaça o scan para ver o seu.'}
       </Text>
 

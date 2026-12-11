@@ -1,6 +1,7 @@
 import { useLocalSearchParams } from 'expo-router';
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { PanResponder, Pressable, StyleSheet, Text, View } from 'react-native';
+import type * as THREE from 'three';
 
 import { CenaCorte, type RotacaoRef } from '@/components/cena-corte';
 import { Canvas } from '@/components/fiber';
@@ -13,6 +14,8 @@ import { CORTE_3D_PADRAO, CORTES_3D } from '@/lib/cabelo3d';
 import { CORES_CABELO } from '@/lib/cores-cabelo';
 import { medidasDoScan } from '@/lib/perfil';
 import { CATALOGO } from '@/lib/recomendacao';
+import { fotosDoScan } from '@/lib/scan';
+import { carregarTextura } from '@/lib/textura';
 
 // Largura média das maçãs em cm, para a leitura dos sliders ter unidade real.
 const MACAS_CM = 13;
@@ -29,6 +32,21 @@ export default function Preview() {
   const [escalaTopo, setEscalaTopo] = useState(1);
   const [escalaLateral, setEscalaLateral] = useState(1);
   const [corDoCabelo, setCorDoCabelo] = useState<string | undefined>(undefined);
+  const [texturaRosto, setTexturaRosto] = useState<THREE.Texture | null>(null);
+
+  useEffect(() => {
+    let ativo = true;
+    const frontal = fotosDoScan().find((f) => f.pose === 'frontal');
+    if (frontal) {
+      carregarTextura(frontal.uri).then((t) => {
+        if (ativo) setTexturaRosto(t);
+        else t?.dispose?.();
+      });
+    }
+    return () => {
+      ativo = false;
+    };
+  }, []);
   const rotacao: RotacaoRef = useRef({ y: 0.4, x: 0.05 });
   const ultimo = useRef({ y: 0.4, x: 0.05 });
 
@@ -65,6 +83,7 @@ export default function Preview() {
               escalaLateral={escalaLateral}
               rotacao={rotacao}
               corDoCabelo={corDoCabelo}
+              texturaRosto={texturaRosto}
             />
           </Canvas>
         </Palco3DSeguro>

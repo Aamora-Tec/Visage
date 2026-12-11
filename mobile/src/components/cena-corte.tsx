@@ -1,9 +1,11 @@
 import { useMemo, useRef } from 'react';
 import type * as THREE from 'three';
+import { DoubleSide } from 'three';
 
 import { useFrame } from '@/components/fiber';
 import { construirCabeca, type ProporcoesCabeca } from '@/lib/cabeca3d';
 import { construirCabelo, CORTE_3D_PADRAO, CORTES_3D } from '@/lib/cabelo3d';
+import { construirMascaraFacial } from '@/lib/mascara-facial';
 
 /** Material neutro de estúdio (manequim), sem supor tom de pele (RNF24). */
 export const COR_MANEQUIM = '#A3988A';
@@ -23,6 +25,7 @@ export function CenaCorte({
   rotacao,
   autoGirar = false,
   corDoCabelo,
+  texturaRosto,
 }: {
   proporcoes: ProporcoesCabeca;
   corteId?: string;
@@ -32,11 +35,17 @@ export function CenaCorte({
   autoGirar?: boolean;
   /** Sobrepõe a cor padrão do corte (RF25). */
   corDoCabelo?: string;
+  /** Foto frontal projetada na região do rosto (TASK-31); null/undefined = manequim. */
+  texturaRosto?: THREE.Texture | null;
 }) {
   const grupo = useRef<THREE.Group>(null);
   const corte = corteId ? (CORTES_3D[corteId] ?? CORTE_3D_PADRAO) : null;
 
   const geoCabeca = useMemo(() => construirCabeca(proporcoes), [proporcoes]);
+  const geoMascara = useMemo(
+    () => (texturaRosto ? construirMascaraFacial(proporcoes) : null),
+    [proporcoes, texturaRosto]
+  );
   const geoCabelo = useMemo(
     () => (corte ? construirCabelo(proporcoes, corte, escalaTopo, escalaLateral) : null),
     [proporcoes, corte, escalaTopo, escalaLateral]
@@ -63,6 +72,17 @@ export function CenaCorte({
         <mesh geometry={geoCabeca}>
           <meshStandardMaterial color={COR_MANEQUIM} roughness={0.75} />
         </mesh>
+        {geoMascara && texturaRosto ? (
+          <mesh geometry={geoMascara}>
+            <meshStandardMaterial
+              map={texturaRosto}
+              roughness={0.85}
+              side={DoubleSide}
+              polygonOffset
+              polygonOffsetFactor={-1}
+            />
+          </mesh>
+        ) : null}
         {geoCabelo && corte ? (
           <mesh geometry={geoCabelo}>
             <meshStandardMaterial color={corDoCabelo ?? corte.cor} roughness={0.55} />
