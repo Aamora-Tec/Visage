@@ -3,9 +3,16 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { Display } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+import { obterConsentimento } from '@/lib/consentimento';
 
 export default function Home() {
   const cores = useTheme();
+
+  // RN01: sem consentimento registrado, a câmera não abre.
+  async function comecarScan() {
+    const consentimento = await obterConsentimento();
+    router.push(consentimento ? '/captura' : '/consentimento');
+  }
 
   return (
     <ScrollView contentContainerStyle={styles.tela}>
@@ -30,7 +37,7 @@ export default function Home() {
           </Text>
           <Pressable
             accessibilityRole="button"
-            onPress={() => router.push('/captura')}
+            onPress={comecarScan}
             style={({ pressed }) => [
               styles.botao,
               { backgroundColor: pressed ? cores.brassPressed : cores.brass },
@@ -49,6 +56,16 @@ export default function Home() {
           </Text>
         </View>
       </View>
+
+      <Pressable
+        accessibilityRole="button"
+        onPress={() => router.push('/consentimento')}
+        style={styles.privacidade}
+      >
+        <Text style={[styles.privacidadeTexto, { color: cores.textSecondary }]}>
+          Privacidade e consentimento
+        </Text>
+      </Pressable>
     </ScrollView>
   );
 }
@@ -83,4 +100,6 @@ const styles = StyleSheet.create({
     padding: 20,
   },
   vazioTexto: { fontSize: 14, lineHeight: 20, textAlign: 'center' },
+  privacidade: { minHeight: 44, alignItems: 'center', justifyContent: 'center', marginTop: 4 },
+  privacidadeTexto: { fontSize: 13, textDecorationLine: 'underline' },
 });
