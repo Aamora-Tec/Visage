@@ -1,0 +1,141 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-10T00:00:00-03:00",
+  "title": "Design System: Visage",
+  "extensions": {
+    "colorMeta": {
+      "latao": { "role": "primary", "displayName": "Latão", "canonical": "#A97E2F", "darkValue": "#C99B4A", "tonalRamp": ["oklch(20% 0.05 80)", "oklch(30% 0.08 80)", "oklch(42% 0.1 80)", "oklch(55% 0.11 80)", "oklch(65% 0.11 80)", "oklch(75% 0.09 80)", "oklch(86% 0.06 80)", "oklch(95% 0.03 80)"] },
+      "latao-forte": { "role": "primary", "displayName": "Latão Forte (tinta)", "canonical": "#7E5A1D", "darkValue": "#D9B268" },
+      "latao-pressionado": { "role": "primary", "displayName": "Latão Pressionado", "canonical": "#8C6625", "darkValue": "#B0843B" },
+      "tinta-sobre-latao": { "role": "primary", "displayName": "Tinta sobre Latão", "canonical": "#221804", "darkValue": "#221804" },
+      "creme-papel": { "role": "neutral", "displayName": "Creme-Papel (fundo)", "canonical": "#F6F0E3", "darkValue": "#0C1D16", "tonalRamp": ["oklch(18% 0.02 95)", "oklch(30% 0.03 95)", "oklch(45% 0.04 95)", "oklch(60% 0.04 95)", "oklch(72% 0.04 95)", "oklch(83% 0.035 95)", "oklch(91% 0.025 95)", "oklch(96% 0.015 95)"] },
+      "creme-elemento": { "role": "neutral", "displayName": "Creme-Elemento (superfície)", "canonical": "#EFE5D0", "darkValue": "#12281F" },
+      "creme-selecionado": { "role": "neutral", "displayName": "Creme-Selecionado (trilho/seleção)", "canonical": "#E5D8BC", "darkValue": "#1B3A2B" },
+      "tinta-esmalte": { "role": "neutral", "displayName": "Tinta Esmalte (texto)", "canonical": "#1C1A12", "darkValue": "#ECE4D2" },
+      "tinta-secundaria": { "role": "neutral", "displayName": "Tinta Secundária", "canonical": "#6B6350", "darkValue": "#A3B2A0" },
+      "verde-casca": { "role": "neutral", "displayName": "Verde-Casca (shell/header)", "canonical": "#16382B", "darkValue": "#081511", "tonalRamp": ["oklch(15% 0.04 165)", "oklch(24% 0.05 165)", "oklch(33% 0.06 165)", "oklch(45% 0.06 165)", "oklch(58% 0.06 165)", "oklch(72% 0.05 165)", "oklch(85% 0.035 165)", "oklch(94% 0.02 165)"] },
+      "tinta-da-casca": { "role": "neutral", "displayName": "Tinta da Casca", "canonical": "#F3EBDC", "darkValue": "#ECE4D2" },
+      "tinta-da-casca-secundaria": { "role": "neutral", "displayName": "Tinta da Casca Secundária", "canonical": "#AFC4B5", "darkValue": "#8FA694" },
+      "fio-de-latao": { "role": "neutral", "displayName": "Fio-de-Latão (bordas)", "canonical": "#CBB98C", "darkValue": "#6B5526" },
+      "espelho": { "role": "neutral", "displayName": "Espelho (visor/retrato)", "canonical": "#122E24", "darkValue": "#0A241B" }
+    },
+    "typographyMeta": {
+      "display": { "displayName": "Display", "purpose": "Título de abertura da home (32/38), sem caps forçadas." },
+      "headline": { "displayName": "Headline de seção", "purpose": "Títulos CAPS com tracking 1.6px que fazem o trabalho de navegação (SEUS LOOKS, SEU PERFIL CAPILAR)." },
+      "title": { "displayName": "Title de placa", "purpose": "Nome do corte Nº 1 (24/30, CAPS); placas menores descem a 15px." },
+      "body": { "displayName": "Body", "purpose": "Prosa, motivos e instruções na fonte do sistema (SF/Roboto), 14-16px." },
+      "label": { "displayName": "Label", "purpose": "Linha impressa de aviso (11px CAPS, tracking 1px) e notas." },
+      "numeric": { "displayName": "Numérico vivo", "purpose": "Scores e porcentagens sempre em Archivo_700Bold." }
+    },
+    "shadows": [],
+    "motion": [
+      { "name": "chip-confianca-fill", "value": "width 700ms cubic-bezier(0.19, 1, 0.22, 1)", "purpose": "Preenchimento do chip de confiança de 0 ao valor na entrada (Easing.out(exp)); com Reduzir Movimento ativo, salta direto ao valor." }
+    ],
+    "breakpoints": [
+      { "name": "max-content", "value": "800px" }
+    ]
+  },
+  "components": [
+    {
+      "name": "Botão Primário (latão)",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Único nível de botão do app: latão maciço, largura total, texto escuro, pressed escurece o latão.",
+      "html": "<button class=\"ds-btn-primary\">Começar o scan</button>",
+      "css": ".ds-btn-primary { display: block; width: 100%; min-height: 52px; background: #A97E2F; color: #221804; border: none; border-radius: 12px; font-family: 'Archivo', system-ui, sans-serif; font-weight: 600; font-size: 17px; cursor: pointer; transition: background 0.15s; } .ds-btn-primary:hover { background: #B0843B; } .ds-btn-primary:active { background: #8C6625; } .ds-btn-primary:focus-visible { outline: 2px solid #7E5A1D; outline-offset: 2px; }"
+    },
+    {
+      "name": "Chip de Confiança",
+      "kind": "chip",
+      "refersTo": "chip-confianca",
+      "description": "Lei única da confiança: chip de 86x28 com preenchimento parcial em latão e rótulo em duas camadas para manter AA.",
+      "html": "<div class=\"ds-chip-confianca\" role=\"img\" aria-label=\"Confiança 87 por cento\"><span class=\"ds-chip-trilho\">87%</span><div class=\"ds-chip-fill\" style=\"width: 87%\"><span class=\"ds-chip-janela\">87%</span></div></div>",
+      "css": ".ds-chip-confianca { position: relative; width: 86px; height: 28px; border-radius: 8px; overflow: hidden; background: #E5D8BC; display: flex; align-items: center; justify-content: center; font-family: 'Archivo', system-ui, sans-serif; font-weight: 700; font-size: 13px; } .ds-chip-trilho { color: #1C1A12; } .ds-chip-fill { position: absolute; top: 0; bottom: 0; left: 0; overflow: hidden; background: #A97E2F; } .ds-chip-janela { display: flex; width: 86px; height: 100%; align-items: center; justify-content: center; color: #221804; }"
+    },
+    {
+      "name": "Etiqueta de Score",
+      "kind": "chip",
+      "refersTo": "etiqueta-score",
+      "description": "Pastilha de latão com o score em Archivo Bold; versão grande (34px) só na prancheta Nº 1.",
+      "html": "<span class=\"ds-etiqueta-score\">94</span>",
+      "css": ".ds-etiqueta-score { display: inline-flex; min-width: 44px; height: 28px; padding: 0 8px; align-items: center; justify-content: center; border-radius: 8px; background: #A97E2F; color: #221804; font-family: 'Archivo', system-ui, sans-serif; font-weight: 700; font-size: 14px; }"
+    },
+    {
+      "name": "Prancheta Nº 1 (moldura dupla)",
+      "kind": "card",
+      "refersTo": "placa",
+      "description": "Topo do ranking: moldura dupla de latão vivo em volta da prancheta completa — número, etiqueta grande, nome em voz de placa, retrato no Espelho e motivos.",
+      "html": "<div class=\"ds-moldura-n1\"><div class=\"ds-prancheta\"><div class=\"ds-prancheta-cab\"><span class=\"ds-numero\">Nº 1</span><span class=\"ds-score-g\">94</span></div><h3 class=\"ds-nome-placa\">TEXTURED CROP</h3><div class=\"ds-retrato\">Imagem do corte (ilustrativa)</div><p class=\"ds-motivo\">— Volume no topo alonga o rosto quadrado</p></div></div>",
+      "css": ".ds-moldura-n1 { border: 1.5px solid #A97E2F; border-radius: 18px; padding: 4px; } .ds-prancheta { border: 1px solid #CBB98C; border-radius: 14px; padding: 18px; background: #EFE5D0; display: flex; flex-direction: column; gap: 10px; } .ds-prancheta-cab { display: flex; justify-content: space-between; align-items: center; } .ds-numero { font-family: 'Archivo Narrow', system-ui, sans-serif; font-weight: 700; font-size: 18px; letter-spacing: 1.4px; color: #7E5A1D; } .ds-score-g { display: inline-flex; min-width: 54px; height: 34px; align-items: center; justify-content: center; border-radius: 8px; background: #A97E2F; color: #221804; font-family: 'Archivo', sans-serif; font-weight: 700; font-size: 17px; } .ds-nome-placa { margin: 0; font-family: 'Archivo Narrow', sans-serif; font-weight: 700; font-size: 24px; line-height: 30px; letter-spacing: 1px; color: #1C1A12; } .ds-retrato { height: 150px; border-radius: 10px; background: #122E24; color: #AFC4B5; display: flex; align-items: center; justify-content: center; font-size: 12px; text-align: center; padding: 16px; } .ds-motivo { margin: 0; font-size: 14px; line-height: 20px; color: #1C1A12; }"
+    },
+    {
+      "name": "Placa média (Nº 2-3)",
+      "kind": "card",
+      "refersTo": "placa",
+      "description": "Placa de ranking intermediária: número, nome condensado, etiqueta e um motivo.",
+      "html": "<div class=\"ds-placa\"><div class=\"ds-placa-cab\"><span class=\"ds-placa-numero\">Nº 2</span><span class=\"ds-placa-nome\">MID FADE COM TOPO MÉDIO</span><span class=\"ds-etiqueta-score\">90</span></div><p class=\"ds-placa-motivo\">— Laterais curtas afinam a mandíbula marcada</p></div>",
+      "css": ".ds-placa { border: 1px solid #CBB98C; border-radius: 14px; padding: 16px; background: #EFE5D0; display: flex; flex-direction: column; gap: 8px; } .ds-placa-cab { display: flex; align-items: flex-start; gap: 10px; } .ds-placa-numero { font-family: 'Archivo Narrow', sans-serif; font-weight: 700; font-size: 13px; letter-spacing: 1px; color: #7E5A1D; } .ds-placa-nome { flex: 1; font-family: 'Archivo Narrow', sans-serif; font-weight: 700; font-size: 15px; letter-spacing: 0.6px; color: #1C1A12; } .ds-etiqueta-score { display: inline-flex; min-width: 44px; height: 28px; padding: 0 8px; align-items: center; justify-content: center; border-radius: 8px; background: #A97E2F; color: #221804; font-family: 'Archivo', sans-serif; font-weight: 700; font-size: 14px; } .ds-placa-motivo { margin: 0; font-size: 14px; line-height: 20px; color: #6B6350; }"
+    },
+    {
+      "name": "Linha de aviso (RN05)",
+      "kind": "custom",
+      "description": "Aviso de simulação como linha impressa entre dois fios hairline, parte da composição.",
+      "html": "<div class=\"ds-aviso\"><hr class=\"ds-fio\" /><p class=\"ds-aviso-texto\">SIMULAÇÃO — O RESULTADO DEPENDE DO SEU CABELO E DO PROFISSIONAL</p><hr class=\"ds-fio\" /></div>",
+      "css": ".ds-aviso { display: flex; flex-direction: column; gap: 6px; } .ds-fio { border: none; height: 1px; margin: 0; background: #CBB98C; transform: scaleY(0.5); } .ds-aviso-texto { margin: 0; font-size: 11px; letter-spacing: 1px; text-align: center; color: #6B6350; }"
+    },
+    {
+      "name": "Header de navegação",
+      "kind": "nav",
+      "description": "Casca verde com título em voz de placa (ArchivoNarrow 17px CAPS), sem sombra.",
+      "html": "<header class=\"ds-header\"><span class=\"ds-header-titulo\">CORTES PARA VOCÊ</span></header>",
+      "css": ".ds-header { background: #16382B; padding: 14px 20px; } .ds-header-titulo { font-family: 'Archivo Narrow', system-ui, sans-serif; font-weight: 700; font-size: 17px; letter-spacing: 0.5px; color: #F3EBDC; }"
+    },
+    {
+      "name": "Progresso de captura",
+      "kind": "custom",
+      "description": "Pílulas 26x8 com borda de latão; as poses cumpridas preenchem de latão.",
+      "html": "<div class=\"ds-progresso\" role=\"img\" aria-label=\"Pose 2 de 5\"><span class=\"ds-marcador ds-feito\"></span><span class=\"ds-marcador ds-feito\"></span><span class=\"ds-marcador\"></span><span class=\"ds-marcador\"></span><span class=\"ds-marcador\"></span></div>",
+      "css": ".ds-progresso { display: flex; gap: 10px; justify-content: center; } .ds-marcador { width: 26px; height: 8px; border-radius: 4px; border: 1.5px solid #A97E2F; box-sizing: border-box; } .ds-feito { background: #A97E2F; }"
+    },
+    {
+      "name": "Estado vazio",
+      "kind": "card",
+      "description": "Quadro tracejado com prosa honesta em texto secundário.",
+      "html": "<div class=\"ds-vazio\">Nenhum look salvo ainda. O primeiro scan preenche esta parede.</div>",
+      "css": ".ds-vazio { min-height: 96px; border: 1px dashed #CBB98C; border-radius: 14px; display: flex; align-items: center; justify-content: center; padding: 20px; font-size: 14px; line-height: 20px; text-align: center; color: #6B6350; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "A Barbearia Clássica",
+    "overview": "O Visage veste um app de tarefa limpo com o mundo material da barbearia clássica: casca verde profunda, superfícies de creme-papel, tinta esmalte quase-preta e latão como metal de trabalho. A estrutura segue M3/HIG (navegação em stack, alvos de 44pt+/48dp+, safe areas de cada OS); o mundo empresta o tipo, a paleta, a densidade calma de salão e os movimentos autorais. Recusa deliberada, confirmada no contrato de direção: nada de cards brancos neutros com azul de sistema e scores em badge genérico.\n\nOs títulos fazem o trabalho de navegação — caps condensadas em voz de placa esmaltada (Archivo Narrow Bold com tracking largo), chrome mínimo. O conteúdo fala na fonte do sistema (SF/Roboto), em prosa honesta, inclusive nos estados vazios e nos avisos de produto, que são linha impressa no papel, não banner. O dark mode é de primeira classe: o verde vira noite quase-preta, o creme vira marfim de baixa luz e o latão clareia para manter contraste, sem perder o papel.",
+    "keyCharacteristics": [
+      "Latão é a ÚNICA cor de estado vivo: interação, seleção, progresso e score.",
+      "Caps condensadas (ArchivoNarrow_700Bold) só em títulos, rótulos de placa e números; corpo sempre na fonte do sistema.",
+      "Placas numeradas de barbearia: o ranking distribui aparato — Nº 1 ganha prancheta completa, os seguintes placas progressivamente menores.",
+      "Molduras de fio fino (fio-de-latao, 1px) no lugar de sombras; profundidade por tom, não por elevação.",
+      "Densidade calma: padding de tela de 24px, gaps de 16-18px, respiro flexível que empurra a ação primária à zona do polegar."
+    ],
+    "rules": [
+      { "name": "A Lei do Latão", "body": "Latão é a única cor de estado vivo do sistema. Todo elemento interativo, selecionado, de progresso ou de score é latão; nenhuma outra cor assume esses papéis, e o latão não aparece em elementos inertes além do fio das molduras.", "section": "colors" },
+      { "name": "A Regra do Par Escuro", "body": "Cada token tem valor próprio por tema; nunca derive o escuro invertendo o claro. O latão clareia no escuro (#C99B4A) e a hierarquia forte/normal se inverte junto.", "section": "colors" },
+      { "name": "A Regra da Voz de Placa", "body": "ArchivoNarrow_700Bold aparece só onde a barbearia escreveria uma placa: títulos, rótulos, números de ranking. Parágrafos, motivos e instruções ficam na fonte do sistema — nunca prosa em condensada.", "section": "typography" },
+      { "name": "A Regra do Fio", "body": "Onde outro sistema poria sombra, o Visage põe um fio de 1px em fio-de-latão. Destaque maior = segunda moldura, nunca elevação.", "section": "elevation" }
+    ],
+    "dos": [
+      "Do usar latão para todo estado vivo — pressed troca para latao-pressionado, nada de opacidade.",
+      "Do dar a cada superfície seu par escuro do tema; o latão clareia no dark (#C99B4A) e tinta-sobre-latao permanece (#221804).",
+      "Do escrever títulos e números em ArchivoNarrow_700Bold com tracking de 1-2px, e todo o resto na fonte do sistema.",
+      "Do distribuir aparato por ranking: quanto mais abaixo na lista, menos moldura, menos texto, menos latão.",
+      "Do manter botões primários com 52px de altura mínima e alcançáveis pelo polegar (respiro flexível acima).",
+      "Do animar o chip de confiança (700ms, ease-out exp) e respeitar Reduzir Movimento com salto direto ao valor."
+    ],
+    "donts": [
+      "Don't usar azul de sistema, badges genéricos ou cards brancos neutros — é a recusa fundadora da direção.",
+      "Don't usar sombras ou elevação; profundidade é tom + fio de 1px (A Regra do Fio).",
+      "Don't pôr texto claro sobre latão; sobre latão só tinta-sobre-latao (#221804).",
+      "Don't usar a condensada em prosa, nem a fonte do sistema em títulos de seção.",
+      "Don't esconder o aviso de simulação (RN05) ou os motivos do score (RN03); são parte da composição.",
+      "Don't introduzir uma segunda cor de estado (sucesso, erro decorativo, destaque) sem revisão do mundo — a raridade do latão é o ponto."
+    ]
+  }
+}

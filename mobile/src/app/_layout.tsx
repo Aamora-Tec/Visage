@@ -1,23 +1,62 @@
+import { Archivo_600SemiBold, Archivo_700Bold } from '@expo-google-fonts/archivo';
+import { ArchivoNarrow_700Bold } from '@expo-google-fonts/archivo-narrow';
+import { useFonts } from 'expo-font';
 import { DarkTheme, DefaultTheme, ThemeProvider, Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
+import { useEffect } from 'react';
 import { useColorScheme } from 'react-native';
+
+import { Colors, Display } from '@/constants/theme';
 
 SplashScreen.preventAutoHideAsync();
 
 export default function RootLayout() {
-  const colorScheme = useColorScheme();
+  const scheme = useColorScheme();
+  const cores = Colors[scheme === 'dark' ? 'dark' : 'light'];
+  const [fontesProntas] = useFonts({
+    ArchivoNarrow_700Bold,
+    Archivo_600SemiBold,
+    Archivo_700Bold,
+  });
+
+  useEffect(() => {
+    if (fontesProntas) SplashScreen.hideAsync();
+  }, [fontesProntas]);
+
+  if (!fontesProntas) return null;
+
+  const base = scheme === 'dark' ? DarkTheme : DefaultTheme;
+  const tema = {
+    ...base,
+    colors: {
+      ...base.colors,
+      background: cores.background,
+      card: cores.shell,
+      text: cores.text,
+      primary: cores.brass,
+      border: cores.frame,
+    },
+  };
+
   return (
-    <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
+    <ThemeProvider value={tema}>
       <Stack
         screenOptions={{
-          headerTitleStyle: { fontWeight: '600' },
+          headerStyle: { backgroundColor: cores.shell },
+          headerTintColor: cores.shellInk,
+          headerTitleStyle: {
+            fontFamily: Display.family,
+            fontSize: 17,
+          },
           headerBackTitle: 'Voltar',
+          headerShadowVisible: false,
+          contentStyle: { backgroundColor: cores.background },
         }}
       >
-        <Stack.Screen name="index" options={{ title: 'Visage' }} />
-        <Stack.Screen name="captura" options={{ title: 'Captura guiada' }} />
-        <Stack.Screen name="analise" options={{ title: 'Análise' }} />
-        <Stack.Screen name="recomendacoes" options={{ title: 'Cortes para você' }} />
+        <Stack.Screen name="index" options={{ title: 'VISAGE' }} />
+        <Stack.Screen name="captura" options={{ title: 'CAPTURA' }} />
+        <Stack.Screen name="analise" options={{ title: 'ANÁLISE' }} />
+        <Stack.Screen name="recomendacoes" options={{ title: 'CORTES PARA VOCÊ' }} />
       </Stack>
     </ThemeProvider>
   );
