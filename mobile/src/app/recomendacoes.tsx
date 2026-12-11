@@ -1,4 +1,5 @@
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { router } from 'expo-router';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { Display } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
@@ -42,7 +43,11 @@ export default function Recomendacoes() {
       </View>
 
       {/* Nº 1: prancheta completa — o ranking distribui aparato */}
-      <View style={[styles.molduraExterna, { borderColor: cores.brass }]}>
+      <Pressable
+        accessibilityRole="button"
+        onPress={() => router.push({ pathname: '/corte', params: { corteId: primeiro.corteId } })}
+        style={({ pressed }) => [styles.molduraExterna, { borderColor: cores.brass, opacity: pressed ? 0.85 : 1 }]}
+      >
         <View style={[styles.prancheta, { backgroundColor: cores.backgroundElement, borderColor: cores.frame }]}>
           <View style={styles.pranchetaCabecalho}>
             <Text style={[styles.numeroGrande, { color: cores.brassStrong }]}>Nº 1</Text>
@@ -70,13 +75,18 @@ export default function Recomendacoes() {
             {MANUTENCAO[primeiro.manutencao]}
           </Text>
         </View>
-      </View>
+      </Pressable>
 
       {/* Nº 2 e 3: placas médias */}
       {medios.map((corte, i) => (
-        <View
+        <Pressable
           key={corte.corteId}
-          style={[styles.placa, { backgroundColor: cores.backgroundElement, borderColor: cores.frame }]}
+          accessibilityRole="button"
+          onPress={() => router.push({ pathname: '/corte', params: { corteId: corte.corteId } })}
+          style={({ pressed }) => [
+            styles.placa,
+            { backgroundColor: pressed ? cores.backgroundSelected : cores.backgroundElement, borderColor: cores.frame },
+          ]}
         >
           <View style={styles.placaCabecalho}>
             <Text style={[styles.numero, { color: cores.brassStrong }]}>Nº {i + 2}</Text>
@@ -89,33 +99,35 @@ export default function Recomendacoes() {
               Atenção: {corte.alertas[0]}
             </Text>
           )}
-        </View>
+        </Pressable>
       ))}
 
       {/* Demais: linhas compactas */}
       {compactos.length > 0 && (
         <View style={[styles.quadroCompacto, { borderColor: cores.frame }]}>
           {compactos.map((corte, i) => (
-            <View
+            <Pressable
               key={corte.corteId}
-              style={[
+              accessibilityRole="button"
+              onPress={() => router.push({ pathname: '/corte', params: { corteId: corte.corteId } })}
+              style={({ pressed }) => [
                 styles.linhaCompacta,
                 i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: cores.frame },
+                pressed && { backgroundColor: cores.backgroundSelected },
               ]}
             >
               <Text style={[styles.numero, { color: cores.brassStrong }]}>Nº {i + 4}</Text>
               <Text style={[styles.nomeCompacto, { color: cores.text }]}>{corte.nome.toUpperCase()}</Text>
               <Text style={[styles.scoreCompacto, { color: cores.brassStrong }]}>{corte.score}</Text>
-            </View>
+            </Pressable>
           ))}
         </View>
       )}
 
-      {/* A lista termina aqui por enquanto: tocar numa placa passa a abrir o editor 3D (E8). */}
       <View style={styles.avisoBloco}>
         <View style={[styles.fio, { backgroundColor: cores.frame }]} />
         <Text style={[styles.aviso, { color: cores.textSecondary }]}>
-          TOCAR NUMA PLACA VAI ABRIR O EDITOR 3D — CHEGA COM O CATÁLOGO
+          TOQUE NUMA PLACA PARA VER A FICHA E SALVAR O LOOK — O EDITOR 3D CHEGA COM O CATÁLOGO
         </Text>
       </View>
     </ScrollView>
