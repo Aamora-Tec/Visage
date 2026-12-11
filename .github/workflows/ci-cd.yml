@@ -106,8 +106,22 @@ jobs:
           distribution: temurin
           java-version: "17"
 
+      # Cache do Gradle (dependências + build cache) entre releases.
+      - name: Setup Gradle com cache
+        uses: gradle/actions/setup-gradle@v4
+
       - name: Instalar dependências
         run: npm ci
+
+      # Cache do C++ já compilado dos módulos nativos (o passo caro da primeira vez).
+      # Invalida quando as dependências mudam — JS novo não recompila C++.
+      - name: Cache do C++ nativo (.cxx)
+        uses: actions/cache@v4
+        with:
+          path: |
+            mobile/node_modules/**/android/.cxx
+            mobile/node_modules/**/android/build/intermediates/cxx
+          key: cxx-${{ runner.os }}-${{ hashFiles('mobile/package-lock.json') }}
 
       - name: Gerar projeto Android (prebuild)
         run: npx expo prebuild --platform android --no-install
