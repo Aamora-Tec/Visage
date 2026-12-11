@@ -6,21 +6,33 @@ import { Display } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { obterConsentimento } from '@/lib/consentimento';
 import { listarLooks, type Look } from '@/lib/looks';
+import { definirMedidas, definirPerfil } from '@/lib/perfil';
+import { carregarScanSalvo, retomarScanSalvo, type ScanSalvo } from '@/lib/scan';
 
 export default function Home() {
   const cores = useTheme();
   const [looks, setLooks] = useState<Look[]>([]);
+  const [scanSalvo, setScanSalvo] = useState<ScanSalvo | null>(null);
 
   // Recarrega ao voltar para a home: salvar ou revogar em outra tela reflete aqui.
   useFocusEffect(
     useCallback(() => {
       let ativo = true;
       listarLooks().then((l) => ativo && setLooks(l));
+      carregarScanSalvo().then((s) => ativo && setScanSalvo(s));
       return () => {
         ativo = false;
       };
     }, [])
   );
+
+  async function retomar() {
+    const salvo = await retomarScanSalvo();
+    if (!salvo) return;
+    definirMedidas(salvo.medidas ?? null);
+    if (salvo.perfil) definirPerfil(salvo.perfil);
+    router.push(salvo.perfil ? '/modelo' : '/analise');
+  }
 
   // RN01: sem consentimento registrado, a câmera não abre.
   async function comecarScan() {
@@ -59,6 +71,13 @@ export default function Home() {
           >
             <Text style={[styles.botaoTexto, { color: cores.brassInk }]}>Começar o scan</Text>
           </Pressable>
+          {scanSalvo && (
+            <Pressable accessibilityRole="button" onPress={retomar} style={styles.retomar}>
+              <Text style={[styles.retomarTexto, { color: cores.brassStrong }]}>
+                Retomar scan de {new Date(scanSalvo.criadoEm).toLocaleDateString('pt-BR')}
+              </Text>
+            </Pressable>
+          )}
         </View>
       </View>
 
@@ -127,6 +146,8 @@ const styles = StyleSheet.create({
     marginTop: 6,
   },
   botaoTexto: { fontSize: 17, fontFamily: Display.familySemi },
+  retomar: { minHeight: 40, alignItems: 'center', justifyContent: 'center' },
+  retomarTexto: { fontSize: 13, textDecorationLine: 'underline' },
   looks: { marginTop: 28, gap: 12 },
   secao: { fontFamily: Display.family, fontSize: 21, letterSpacing: 1.6 },
   vazio: {

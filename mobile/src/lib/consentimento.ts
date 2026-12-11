@@ -32,8 +32,11 @@ export async function registrarAceite(): Promise<Consentimento> {
   return c;
 }
 
-/** Revogar apaga o consentimento E os dados que ele autorizou (looks salvos). */
+import { apagarScanSalvo } from './scan';
+
+/** Revogar apaga o consentimento E os dados que ele autorizou (looks e fotos do scan). */
 export async function revogarEApagar(): Promise<void> {
   await AsyncStorage.removeItem(CHAVE_CONSENTIMENTO);
   await AsyncStorage.removeItem(CHAVE_LOOKS);
+  await apagarScanSalvo();
 }

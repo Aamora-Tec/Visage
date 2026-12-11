@@ -6,7 +6,7 @@ import { VisorCamera } from '@/components/visor-camera';
 import type { VisorCameraHandle } from '@/components/visor-camera.types';
 import { Display } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
-import { iniciarScan, registrarFoto, type Pose } from '@/lib/scan';
+import { fotosDoScan, iniciarScan, registrarFoto, type Pose } from '@/lib/scan';
 
 // Sequência de poses do scan (RF04). Validação automática de pose/luz (RF05-06)
 // entra com o MediaPipe na TASK-14; por ora a captura é manual.
@@ -26,7 +26,7 @@ export default function Captura() {
   const [capturando, setCapturando] = useState(false);
 
   useEffect(() => {
-    iniciarScan();
+    void iniciarScan();
   }, []);
 
   const pose = POSES[atual];
@@ -38,8 +38,9 @@ export default function Captura() {
     try {
       const uri = await visor.current?.capturar();
       if (!uri) return;
-      registrarFoto({ pose: pose.id, uri, capturadaEm: Date.now() });
-      setFotos((f) => ({ ...f, [pose.id]: uri }));
+      await registrarFoto({ pose: pose.id, uri, capturadaEm: Date.now() });
+      const persistida = fotosDoScan().find((f) => f.pose === pose.id)?.uri ?? uri;
+      setFotos((f) => ({ ...f, [pose.id]: persistida }));
       if (ultima) {
         router.push('/analise');
       } else {

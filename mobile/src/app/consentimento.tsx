@@ -11,6 +11,7 @@ import {
   VERSAO_TERMO,
   type Consentimento,
 } from '@/lib/consentimento';
+import { apagarScanSalvo, carregarScanSalvo, type ScanSalvo } from '@/lib/scan';
 
 const PONTOS = [
   {
@@ -34,6 +35,7 @@ const PONTOS = [
 export default function ConsentimentoTela() {
   const cores = useTheme();
   const [consentimento, setConsentimento] = useState<Consentimento | null>(null);
+  const [scanSalvo, setScanSalvo] = useState<ScanSalvo | null>(null);
   const [carregado, setCarregado] = useState(false);
 
   useEffect(() => {
@@ -41,7 +43,22 @@ export default function ConsentimentoTela() {
       setConsentimento(c);
       setCarregado(true);
     });
+    carregarScanSalvo().then(setScanSalvo);
   }, []);
+
+  function apagarScan() {
+    Alert.alert('Apagar o último scan', 'As fotos e as medidas deste scan serão apagadas do aparelho.', [
+      { text: 'Manter', style: 'cancel' },
+      {
+        text: 'Apagar',
+        style: 'destructive',
+        onPress: async () => {
+          await apagarScanSalvo();
+          setScanSalvo(null);
+        },
+      },
+    ]);
+  }
 
   async function aceitar() {
     const c = await registrarAceite();
@@ -111,11 +128,25 @@ export default function ConsentimentoTela() {
       )}
 
       {carregado && consentimento && (
-        <Pressable accessibilityRole="button" onPress={revogar} style={[styles.botaoRevogar, { borderColor: cores.frame }]}>
-          <Text style={[styles.botaoQuietoTexto, { color: cores.textSecondary }]}>
-            Revogar consentimento e apagar meus dados
-          </Text>
-        </Pressable>
+        <>
+          {scanSalvo && (
+            <Pressable
+              accessibilityRole="button"
+              onPress={apagarScan}
+              style={[styles.botaoRevogar, { borderColor: cores.frame }]}
+            >
+              <Text style={[styles.botaoQuietoTexto, { color: cores.textSecondary }]}>
+                Apagar o scan de {new Date(scanSalvo.criadoEm).toLocaleDateString('pt-BR')} (
+                {scanSalvo.fotos.length} fotos)
+              </Text>
+            </Pressable>
+          )}
+          <Pressable accessibilityRole="button" onPress={revogar} style={[styles.botaoRevogar, { borderColor: cores.frame }]}>
+            <Text style={[styles.botaoQuietoTexto, { color: cores.textSecondary }]}>
+              Revogar consentimento e apagar meus dados
+            </Text>
+          </Pressable>
+        </>
       )}
     </ScrollView>
   );

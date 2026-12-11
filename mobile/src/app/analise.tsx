@@ -14,7 +14,8 @@ import {
 import { Display } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { analisarFotoFrontal } from '@/lib/detector-rosto';
-import { definirMedidas, definirPerfil, PERFIL_DEMO } from '@/lib/perfil';
+import { definirMedidas, definirPerfil, medidasDoScan, PERFIL_DEMO } from '@/lib/perfil';
+import { salvarContextoDoScan } from '@/lib/scan';
 import type { Densidade, FormatoRosto, LinhaCabelo, Perfil, TipoFio } from '@/lib/recomendacao';
 
 type ComprimentoAlvo = NonNullable<Perfil['comprimento']>;
@@ -183,6 +184,7 @@ export default function Analise() {
 
   function montarModelo() {
     definirPerfil(perfil);
+    void salvarContextoDoScan({ medidas: medidasDoScan(), perfil });
     router.push('/modelo');
   }
 
