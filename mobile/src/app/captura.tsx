@@ -6,7 +6,9 @@ import { VisorCamera } from '@/components/visor-camera';
 import type { VisorCameraHandle } from '@/components/visor-camera.types';
 import { Display } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+import { lerPoseDaFoto } from '@/lib/leitor-pose';
 import { fotosDoScan, iniciarScan, registrarFoto, type Pose } from '@/lib/scan';
+import { validarLeitura } from '@/lib/validacao-pose';
 
 // Sequência de poses do scan (RF04). Validação automática de pose/luz (RF05-06)
 // entra com o MediaPipe na TASK-14; por ora a captura é manual.
@@ -24,6 +26,8 @@ export default function Captura() {
   const [atual, setAtual] = useState(0);
   const [fotos, setFotos] = useState<Partial<Record<Pose, string>>>({});
   const [capturando, setCapturando] = useState(false);
+  const [aviso, setAviso] = useState<string | null>(null);
+  const [fotoPendente, setFotoPendente] = useState<string | null>(null);
 
   useEffect(() => {
     void iniciarScan();
@@ -32,26 +36,41 @@ export default function Captura() {
   const pose = POSES[atual];
   const ultima = atual === POSES.length - 1;
 
+  async function aceitarFoto(uri: string) {
+    await registrarFoto({ pose: pose.id, uri, capturadaEm: Date.now() });
+    const persistida = fotosDoScan().find((f) => f.pose === pose.id)?.uri ?? uri;
+    setFotos((f) => ({ ...f, [pose.id]: persistida }));
+    setAviso(null);
+    setFotoPendente(null);
+    if (ultima) {
+      router.push('/analise');
+    } else {
+      setAtual(atual + 1);
+    }
+  }
+
   async function capturar() {
     if (capturando) return;
     setCapturando(true);
     try {
       const uri = await visor.current?.capturar();
       if (!uri) return;
-      await registrarFoto({ pose: pose.id, uri, capturadaEm: Date.now() });
-      const persistida = fotosDoScan().find((f) => f.pose === pose.id)?.uri ?? uri;
-      setFotos((f) => ({ ...f, [pose.id]: persistida }));
-      if (ultima) {
-        router.push('/analise');
-      } else {
-        setAtual(atual + 1);
+      // RF05 v0: valida a pose na foto (ângulos do ML Kit) antes de aceitar.
+      const resultado = validarLeitura(pose.id, await lerPoseDaFoto(uri));
+      if (!resultado.ok) {
+        setAviso(resultado.problema ?? 'Pose não confere — tente de novo.');
+        setFotoPendente(uri);
+        return;
       }
+      await aceitarFoto(uri);
     } finally {
       setCapturando(false);
     }
   }
 
   function refazer(indice: number) {
+    setAviso(null);
+    setFotoPendente(null);
     setAtual(indice);
   }
 
@@ -88,7 +107,9 @@ export default function Captura() {
 
       <View style={styles.legenda}>
         <Text style={[styles.rotulo, { color: cores.text }]}>{pose.rotulo}</Text>
-        <Text style={[styles.instrucao, { color: cores.textSecondary }]}>{pose.instrucao}</Text>
+        <Text style={[styles.instrucao, { color: cores.textSecondary }]}>
+          {aviso ?? pose.instrucao}
+        </Text>
       </View>
 
       <Pressable
@@ -101,9 +122,20 @@ export default function Captura() {
         ]}
       >
         <Text style={[styles.botaoTexto, { color: cores.brassInk }]}>
-          {capturando ? 'Capturando…' : ultima ? 'Capturar e concluir' : 'Capturar'}
+          {capturando ? 'Capturando…' : aviso ? 'Tentar de novo' : ultima ? 'Capturar e concluir' : 'Capturar'}
         </Text>
       </Pressable>
+      {aviso && fotoPendente && (
+        <Pressable
+          accessibilityRole="button"
+          onPress={() => aceitarFoto(fotoPendente)}
+          style={styles.botaoQuieto}
+        >
+          <Text style={[styles.botaoQuietoTexto, { color: cores.textSecondary }]}>
+            Usar esta foto mesmo assim
+          </Text>
+        </Pressable>
+      )}
     </View>
   );
 }
@@ -133,4 +165,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   botaoTexto: { fontSize: 17, fontFamily: Display.familySemi },
+  botaoQuieto: { minHeight: 40, alignItems: 'center', justifyContent: 'center' },
+  botaoQuietoTexto: { fontSize: 13, textDecorationLine: 'underline' },
 });
