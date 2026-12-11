@@ -135,6 +135,17 @@ export default function Corte() {
 
       <View style={styles.respiro} />
 
+      <Pressable
+        accessibilityRole="button"
+        onPress={() => router.push({ pathname: '/preview', params: { corteId: look.corteId } })}
+        style={({ pressed }) => [
+          styles.botao,
+          { backgroundColor: pressed ? cores.brassPressed : cores.brass },
+        ]}
+      >
+        <Text style={[styles.botaoTexto, { color: cores.brassInk }]}>Ver em 3D e ajustar</Text>
+      </Pressable>
+
       {!salvo && (
         <Pressable
           accessibilityRole="button"
