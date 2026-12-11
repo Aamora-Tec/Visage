@@ -1,5 +1,15 @@
 import { router } from 'expo-router';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { useEffect, useRef, useState } from 'react';
+import {
+  AccessibilityInfo,
+  Animated,
+  Easing,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
 
 import { Display } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
@@ -13,16 +23,54 @@ const ANALISE = [
   { campo: 'Linha do cabelo', valor: 'Entradas leves', confianca: 81 },
 ];
 
-/** Lei única da confiança: sempre o mesmo chip com preenchimento parcial em latão. */
+const CHIP_LARGURA = 86;
+
+/**
+ * Lei única da confiança: sempre o mesmo chip com preenchimento parcial em latão.
+ * O rótulo tem duas camadas (tinta clara sobre o trilho, tinta de latão dentro do
+ * preenchimento) para manter AA nos dois temas. O preenchimento anima até o valor
+ * na entrada — o momento autoral da tela — e respeita Reduzir Movimento.
+ */
 function ChipConfianca({ valor }: { valor: number }) {
   const cores = useTheme();
+  const largura = useRef(new Animated.Value(0)).current;
+
+  useEffect(() => {
+    let ativo = true;
+    AccessibilityInfo.isReduceMotionEnabled().then((reduzido) => {
+      if (!ativo) return;
+      if (reduzido) {
+        largura.setValue(valor);
+      } else {
+        Animated.timing(largura, {
+          toValue: valor,
+          duration: 700,
+          easing: Easing.out(Easing.exp),
+          useNativeDriver: false,
+        }).start();
+      }
+    });
+    return () => {
+      ativo = false;
+    };
+  }, [largura, valor]);
+
+  const larguraPct = largura.interpolate({
+    inputRange: [0, 100],
+    outputRange: ['0%', '100%'],
+  });
+
   return (
     <View
       accessibilityLabel={`Confiança ${valor} por cento`}
       style={[styles.chip, { backgroundColor: cores.backgroundSelected }]}
     >
-      <View style={[styles.chipPreenchido, { width: `${valor}%`, backgroundColor: cores.brass }]} />
       <Text style={[styles.chipTexto, { color: cores.text }]}>{valor}%</Text>
+      <Animated.View style={[styles.chipPreenchido, { width: larguraPct, backgroundColor: cores.brass }]}>
+        <View style={styles.chipJanela}>
+          <Text style={[styles.chipTexto, { color: cores.brassInk }]}>{valor}%</Text>
+        </View>
+      </Animated.View>
     </View>
   );
 }
@@ -31,7 +79,7 @@ export default function Analise() {
   const cores = useTheme();
 
   return (
-    <View style={styles.tela}>
+    <ScrollView contentContainerStyle={styles.tela}>
       <Text style={[styles.secao, { color: cores.text }]}>SEU PERFIL CAPILAR</Text>
 
       <View style={[styles.quadro, { backgroundColor: cores.backgroundElement, borderColor: cores.frame }]}>
@@ -53,6 +101,8 @@ export default function Analise() {
         Algo não bate? Você vai poder corrigir cada item — isso melhora as sugestões.
       </Text>
 
+      <View style={styles.respiro} />
+
       <Pressable
         accessibilityRole="button"
         onPress={() => router.push('/recomendacoes')}
@@ -63,13 +113,13 @@ export default function Analise() {
       >
         <Text style={[styles.botaoTexto, { color: cores.brassInk }]}>Ver cortes sugeridos</Text>
       </Pressable>
-    </View>
+    </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
-  tela: { flex: 1, padding: 24, gap: 18 },
-  secao: { fontFamily: Display.family, fontSize: 20, letterSpacing: 1.6, marginTop: 8 },
+  tela: { flexGrow: 1, padding: 24, gap: 18 },
+  secao: { fontFamily: Display.family, fontSize: 21, letterSpacing: 1.6, marginTop: 8 },
   quadro: { borderWidth: 1, borderRadius: 14 },
   linha: {
     paddingHorizontal: 16,
@@ -83,22 +133,28 @@ const styles = StyleSheet.create({
   campo: { fontSize: 13 },
   valor: { fontSize: 16, fontFamily: Display.familySemi },
   chip: {
-    width: 86,
+    width: CHIP_LARGURA,
     height: 28,
     borderRadius: 8,
     overflow: 'hidden',
     justifyContent: 'center',
     alignItems: 'center',
   },
-  chipPreenchido: { position: 'absolute', top: 0, bottom: 0, left: 0 },
+  chipPreenchido: { position: 'absolute', top: 0, bottom: 0, left: 0, overflow: 'hidden' },
+  chipJanela: {
+    width: CHIP_LARGURA,
+    height: '100%',
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
   chipTexto: { fontSize: 13, fontFamily: Display.familyBold },
   aviso: { fontSize: 13, lineHeight: 19 },
+  respiro: { flexGrow: 1, minHeight: 8 },
   botao: {
     minHeight: 52,
     borderRadius: 12,
     alignItems: 'center',
     justifyContent: 'center',
-    marginTop: 'auto',
   },
   botaoTexto: { fontSize: 17, fontFamily: Display.familySemi },
 });

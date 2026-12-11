@@ -38,16 +38,16 @@ export const Colors = {
     brassStrong: '#D9B268',
     brassInk: '#221804',
     brassPressed: '#B0843B',
-    frame: '#3C4F3E',
+    frame: '#6B5526',
     mirror: '#0A241B',
   },
 } as const;
 
 export type ThemeColor = keyof typeof Colors.light & keyof typeof Colors.dark;
 
-/** Voz de placa esmaltada para títulos; corpo fica na fonte do sistema. */
+/** Voz de placa esmaltada (caps condensadas) para títulos; corpo fica na fonte do sistema. */
 export const Display = {
-  family: 'ArchivoBlack_400Regular',
+  family: 'ArchivoNarrow_700Bold',
   familySemi: 'Archivo_600SemiBold',
   familyBold: 'Archivo_700Bold',
   tracking: 1.2,

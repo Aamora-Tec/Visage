@@ -1,5 +1,6 @@
 import { Archivo_600SemiBold, Archivo_700Bold } from '@expo-google-fonts/archivo';
-import { ArchivoBlack_400Regular, useFonts } from '@expo-google-fonts/archivo-black';
+import { ArchivoNarrow_700Bold } from '@expo-google-fonts/archivo-narrow';
+import { useFonts } from 'expo-font';
 import { DarkTheme, DefaultTheme, ThemeProvider, Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { useEffect } from 'react';
@@ -13,7 +14,7 @@ export default function RootLayout() {
   const scheme = useColorScheme();
   const cores = Colors[scheme === 'dark' ? 'dark' : 'light'];
   const [fontesProntas] = useFonts({
-    ArchivoBlack_400Regular,
+    ArchivoNarrow_700Bold,
     Archivo_600SemiBold,
     Archivo_700Bold,
   });

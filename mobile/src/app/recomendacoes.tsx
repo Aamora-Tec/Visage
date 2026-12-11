@@ -104,9 +104,7 @@ export default function Recomendacoes() {
         >
           <View style={styles.placaCabecalho}>
             <Text style={[styles.numero, { color: cores.brassStrong }]}>Nº {i + 2}</Text>
-            <Text style={[styles.nome, { color: cores.text }]} numberOfLines={1}>
-              {corte.nome}
-            </Text>
+            <Text style={[styles.nome, { color: cores.text }]}>{corte.nome}</Text>
             <EtiquetaScore valor={corte.score} />
           </View>
           <Text style={[styles.motivo, { color: cores.textSecondary }]}>— {corte.motivos[0]}</Text>
@@ -124,12 +122,18 @@ export default function Recomendacoes() {
             ]}
           >
             <Text style={[styles.numero, { color: cores.brassStrong }]}>Nº {i + 4}</Text>
-            <Text style={[styles.nomeCompacto, { color: cores.text }]} numberOfLines={1}>
-              {corte.nome}
-            </Text>
+            <Text style={[styles.nomeCompacto, { color: cores.text }]}>{corte.nome}</Text>
             <Text style={[styles.scoreCompacto, { color: cores.brassStrong }]}>{corte.score}</Text>
           </View>
         ))}
+      </View>
+
+      {/* A lista termina aqui por enquanto: tocar numa placa passa a abrir o editor 3D (E8). */}
+      <View style={styles.avisoBloco}>
+        <View style={[styles.fio, { backgroundColor: cores.frame }]} />
+        <Text style={[styles.aviso, { color: cores.textSecondary }]}>
+          TOCAR NUMA PLACA VAI ABRIR O EDITOR 3D — CHEGA COM O CATÁLOGO
+        </Text>
       </View>
     </ScrollView>
   );
@@ -168,7 +172,7 @@ const styles = StyleSheet.create({
   etiquetaTexto: { fontFamily: Display.familyBold, fontSize: 14 },
   etiquetaTextoGrande: { fontSize: 17 },
   placa: { borderWidth: 1, borderRadius: 14, padding: 16, gap: 8 },
-  placaCabecalho: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  placaCabecalho: { flexDirection: 'row', alignItems: 'flex-start', gap: 10 },
   numero: { fontFamily: Display.family, fontSize: 13, letterSpacing: 1 },
   nome: { fontFamily: Display.family, fontSize: 15, letterSpacing: 0.6, flex: 1 },
   quadroCompacto: { borderWidth: 1, borderRadius: 14 },

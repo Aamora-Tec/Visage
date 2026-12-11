@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { Display } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
@@ -8,7 +8,7 @@ export default function Home() {
   const cores = useTheme();
 
   return (
-    <View style={styles.tela}>
+    <ScrollView contentContainerStyle={styles.tela}>
       <View style={styles.abertura}>
         <Text style={[styles.titulo, { color: cores.text }]}>
           O corte certo para o seu rosto
@@ -18,6 +18,9 @@ export default function Home() {
           cabelo — com o porquê de cada uma.
         </Text>
       </View>
+
+      {/* Empurra o cartão do scan para o terço inferior, na zona do polegar. */}
+      <View style={styles.respiro} />
 
       <View style={[styles.molduraExterna, { borderColor: cores.frame }]}>
         <View style={[styles.molduraInterna, { borderColor: cores.frame, backgroundColor: cores.backgroundElement }]}>
@@ -46,18 +49,19 @@ export default function Home() {
           </Text>
         </View>
       </View>
-    </View>
+    </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
-  tela: { flex: 1, padding: 24 },
+  tela: { flexGrow: 1, padding: 24 },
   abertura: { gap: 10, marginTop: 16 },
-  titulo: { fontSize: 30, lineHeight: 36, fontFamily: Display.familyBold },
+  titulo: { fontSize: 32, lineHeight: 38, fontFamily: Display.family },
   subtitulo: { fontSize: 16, lineHeight: 23 },
-  molduraExterna: { borderWidth: 1, borderRadius: 18, padding: 5, marginTop: 28 },
+  respiro: { flexGrow: 1, minHeight: 32 },
+  molduraExterna: { borderWidth: 1, borderRadius: 18, padding: 5 },
   molduraInterna: { borderWidth: 1, borderRadius: 14, padding: 20, gap: 12 },
-  cartaoRotulo: { fontFamily: Display.family, fontSize: 14, letterSpacing: 2 },
+  cartaoRotulo: { fontFamily: Display.family, fontSize: 15, letterSpacing: 2 },
   cartaoTexto: { fontSize: 14, lineHeight: 20 },
   botao: {
     minHeight: 52,
@@ -67,17 +71,16 @@ const styles = StyleSheet.create({
     marginTop: 6,
   },
   botaoTexto: { fontSize: 17, fontFamily: Display.familySemi },
-  looks: { flex: 1, marginTop: 36, gap: 14 },
-  secao: { fontFamily: Display.family, fontSize: 20, letterSpacing: 1.6 },
+  looks: { marginTop: 28, gap: 12 },
+  secao: { fontFamily: Display.family, fontSize: 21, letterSpacing: 1.6 },
   vazio: {
-    flex: 1,
-    maxHeight: 160,
+    minHeight: 96,
     borderWidth: 1,
     borderStyle: 'dashed',
     borderRadius: 14,
     alignItems: 'center',
     justifyContent: 'center',
-    padding: 24,
+    padding: 20,
   },
   vazioTexto: { fontSize: 14, lineHeight: 20, textAlign: 'center' },
 });
