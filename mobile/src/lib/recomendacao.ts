@@ -338,7 +338,8 @@ export function recomendar(perfil: Perfil, limite = 5): Recomendacao[] {
     resultado.push({
       corteId: corte.id,
       nome: corte.nome,
-      score: clamp(Math.round(score), 0, 100),
+      // Teto em 96: score perfeito soa a propaganda, não a análise (RN05 em espírito).
+      score: clamp(Math.round(score), 0, 96),
       motivos,
       alertas,
       manutencao: corte.manutencao,
