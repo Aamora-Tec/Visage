@@ -54,6 +54,7 @@ export default function RootLayout() {
         }}
       >
         <Stack.Screen name="index" options={{ title: 'VISAGE' }} />
+        <Stack.Screen name="consentimento" options={{ title: 'PRIVACIDADE' }} />
         <Stack.Screen name="captura" options={{ title: 'CAPTURA' }} />
         <Stack.Screen name="analise" options={{ title: 'ANÁLISE' }} />
         <Stack.Screen name="recomendacoes" options={{ title: 'CORTES PARA VOCÊ' }} />
