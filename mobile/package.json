@@ -47,7 +47,10 @@
     "android": "expo run:android",
     "ios": "expo run:ios",
     "web": "expo start --web",
-    "lint": "expo lint"
+    "lint": "expo lint",
+    "typecheck": "tsc --noEmit",
+    "test": "node --experimental-strip-types --test src/lib/recomendacao.test.ts src/lib/analise-rosto.test.ts",
+    "test:ci": "node --experimental-strip-types --test --experimental-test-coverage --test-coverage-exclude=**/*.test.ts --test-reporter=tap --test-reporter-destination=tap.txt src/lib/recomendacao.test.ts src/lib/analise-rosto.test.ts"
   },
   "private": true
 }
