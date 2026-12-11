@@ -1,24 +1,17 @@
-import FaceDetection from '@react-native-ml-kit/face-detection';
-
+import { detectarRostos } from './mlkit-rosto';
 import type { LeituraDePose } from './validacao-pose';
 
-/** Lê rosto e ângulos de Euler da foto (rápido: sem contornos). */
+/** Lê rosto e ângulos de Euler da foto (modo rápido, sem contornos). */
 export async function lerPoseDaFoto(uri: string): Promise<LeituraDePose> {
   try {
-    const rostos = await FaceDetection.detect(uri, {
-      performanceMode: 'fast',
-      contourMode: 'none',
-      landmarkMode: 'none',
-      classificationMode: 'none',
-      minFaceSize: 0.15,
-    });
-    const rosto = rostos?.[0];
+    const rostos = await detectarRostos(uri, 'pose');
+    const rosto = rostos[0];
     if (!rosto) return { confiavel: true, temRosto: false, anguloY: 0, anguloX: 0 };
     return {
       confiavel: true,
       temRosto: true,
-      anguloY: rosto.rotationY ?? 0,
-      anguloX: rosto.rotationX ?? 0,
+      anguloY: rosto.headEulerAngleY ?? 0,
+      anguloX: rosto.headEulerAngleX ?? 0,
     };
   } catch (err) {
     console.warn('leitura de pose falhou:', err);

@@ -21,7 +21,7 @@ export function MiniPreview3D({ corteId, altura = 150 }: { corteId: string; altu
   return (
     <View pointerEvents="none" style={[styles.palco, { height: altura, backgroundColor: cores.mirror }]}>
       <Palco3DSeguro compacto>
-        <PalcoGL config={config} autoGirar />
+        <PalcoGL config={config} autoGirar compacto />
       </Palco3DSeguro>
     </View>
   );
