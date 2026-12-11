@@ -4,7 +4,8 @@
 
 import * as THREE from 'three';
 
-import { meiaLargura, type ProporcoesCabeca } from './cabeca3d';
+// Extensão explícita: este módulo também roda nos testes do node (ESM).
+import { meiaLargura, type ProporcoesCabeca } from './cabeca3d.ts';
 
 /** Região do rosto: altura t (0 queixo → 1 topo) e ângulo a partir do +z. */
 export const REGIAO_ROSTO = {
