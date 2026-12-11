@@ -181,9 +181,9 @@ export default function Analise() {
     if (campo === 'formato') setConfianca(null); // correção manual assume (RF14)
   }
 
-  function verCortes() {
+  function montarModelo() {
     definirPerfil(perfil);
-    router.push('/recomendacoes');
+    router.push('/modelo');
   }
 
   return (
@@ -223,13 +223,13 @@ export default function Analise() {
 
       <Pressable
         accessibilityRole="button"
-        onPress={verCortes}
+        onPress={montarModelo}
         style={({ pressed }) => [
           styles.botao,
           { backgroundColor: pressed ? cores.brassPressed : cores.brass },
         ]}
       >
-        <Text style={[styles.botaoTexto, { color: cores.brassInk }]}>Ver cortes sugeridos</Text>
+        <Text style={[styles.botaoTexto, { color: cores.brassInk }]}>Montar meu modelo 3D</Text>
       </Pressable>
     </ScrollView>
   );

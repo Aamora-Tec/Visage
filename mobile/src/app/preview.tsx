@@ -1,69 +1,20 @@
 import { useLocalSearchParams } from 'expo-router';
 import { useMemo, useRef, useState } from 'react';
 import { PanResponder, StyleSheet, Text, View } from 'react-native';
-import type * as THREE from 'three';
 
-import { Canvas, useFrame } from '@/components/fiber';
+import { CenaCorte, type RotacaoRef } from '@/components/cena-corte';
+import { Canvas } from '@/components/fiber';
+import { Palco3DSeguro } from '@/components/palco-3d';
 import { SliderLatao } from '@/components/slider-latao';
 import { Display } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
-import { construirCabeca, proporcoesDeMedidas, type ProporcoesCabeca } from '@/lib/cabeca3d';
-import { construirCabelo, CORTE_3D_PADRAO, CORTES_3D } from '@/lib/cabelo3d';
+import { proporcoesDeMedidas } from '@/lib/cabeca3d';
+import { CORTE_3D_PADRAO, CORTES_3D } from '@/lib/cabelo3d';
 import { medidasDoScan } from '@/lib/perfil';
 import { CATALOGO } from '@/lib/recomendacao';
 
 // Largura média das maçãs em cm, para a leitura dos sliders ter unidade real.
 const MACAS_CM = 13;
-
-/** Material neutro de estúdio (manequim), sem supor tom de pele (RNF24). */
-const COR_MANEQUIM = '#A3988A';
-
-function CenaCorte({
-  proporcoes,
-  corteId,
-  escalaTopo,
-  escalaLateral,
-  rotacao,
-}: {
-  proporcoes: ProporcoesCabeca;
-  corteId: string;
-  escalaTopo: number;
-  escalaLateral: number;
-  rotacao: React.MutableRefObject<{ y: number; x: number }>;
-}) {
-  const grupo = useRef<THREE.Group>(null);
-  const corte = CORTES_3D[corteId] ?? CORTE_3D_PADRAO;
-
-  const geoCabeca = useMemo(() => construirCabeca(proporcoes), [proporcoes]);
-  const geoCabelo = useMemo(
-    () => construirCabelo(proporcoes, corte, escalaTopo, escalaLateral),
-    [proporcoes, corte, escalaTopo, escalaLateral]
-  );
-
-  useFrame(() => {
-    if (!grupo.current) return;
-    grupo.current.rotation.y = rotacao.current.y;
-    grupo.current.rotation.x = rotacao.current.x;
-  });
-
-  return (
-    <>
-      <ambientLight intensity={0.9} />
-      <directionalLight position={[2, 3, 4]} intensity={1.4} />
-      <directionalLight position={[-3, 1, -2]} intensity={0.5} />
-      {/* Luz de recorte: separa o cabelo escuro do fundo escuro do palco. */}
-      <directionalLight position={[0, 2.5, -4]} intensity={2.2} color="#D9C9A5" />
-      <group ref={grupo}>
-        <mesh geometry={geoCabeca}>
-          <meshStandardMaterial color={COR_MANEQUIM} roughness={0.75} />
-        </mesh>
-        <mesh geometry={geoCabelo}>
-          <meshStandardMaterial color={corte.cor} roughness={0.55} />
-        </mesh>
-      </group>
-    </>
-  );
-}
 
 export default function Preview() {
   const cores = useTheme();
@@ -76,7 +27,7 @@ export default function Preview() {
 
   const [escalaTopo, setEscalaTopo] = useState(1);
   const [escalaLateral, setEscalaLateral] = useState(1);
-  const rotacao = useRef({ y: 0.4, x: 0.05 });
+  const rotacao: RotacaoRef = useRef({ y: 0.4, x: 0.05 });
   const ultimo = useRef({ y: 0.4, x: 0.05 });
 
   const responder = useRef(
@@ -103,15 +54,17 @@ export default function Preview() {
         {...responder.panHandlers}
         style={[styles.palco, { backgroundColor: cores.mirror, borderColor: cores.frame }]}
       >
-        <Canvas camera={{ position: [0, 0.08, 3.9], fov: 32 }}>
-          <CenaCorte
-            proporcoes={proporcoes}
-            corteId={idCorte}
-            escalaTopo={escalaTopo}
-            escalaLateral={escalaLateral}
-            rotacao={rotacao}
-          />
-        </Canvas>
+        <Palco3DSeguro>
+          <Canvas camera={{ position: [0, 0.08, 3.9], fov: 32 }}>
+            <CenaCorte
+              proporcoes={proporcoes}
+              corteId={idCorte}
+              escalaTopo={escalaTopo}
+              escalaLateral={escalaLateral}
+              rotacao={rotacao}
+            />
+          </Canvas>
+        </Palco3DSeguro>
         <Text style={[styles.dica, { color: cores.shellInkSecondary }]}>
           Arraste para girar · {medido ? 'cabeça nas proporções medidas do seu rosto' : 'proporções padrão (faça um scan para usar as suas)'}
         </Text>

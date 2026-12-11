@@ -1,6 +1,7 @@
 import { router } from 'expo-router';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
+import { MiniPreview3D } from '@/components/mini-preview-3d';
 import { Display } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { perfilDoScan } from '@/lib/perfil';
@@ -54,11 +55,7 @@ export default function Recomendacoes() {
             <EtiquetaScore valor={primeiro.score} grande />
           </View>
           <Text style={[styles.nomeGrande, { color: cores.text }]}>{primeiro.nome.toUpperCase()}</Text>
-          <View style={[styles.retrato, { backgroundColor: cores.mirror }]}>
-            <Text style={[styles.retratoTexto, { color: cores.shellInkSecondary }]}>
-              Imagem do corte (ilustrativa) — entra com o catálogo
-            </Text>
-          </View>
+          <MiniPreview3D corteId={primeiro.corteId} altura={190} />
           <View style={styles.motivos}>
             {primeiro.motivos.map((m) => (
               <Text key={m} style={[styles.motivo, { color: cores.text }]}>
@@ -93,6 +90,7 @@ export default function Recomendacoes() {
             <Text style={[styles.nome, { color: cores.text }]}>{corte.nome.toUpperCase()}</Text>
             <EtiquetaScore valor={corte.score} />
           </View>
+          <MiniPreview3D corteId={corte.corteId} altura={110} />
           <Text style={[styles.motivo, { color: cores.textSecondary }]}>— {corte.motivos[0]}</Text>
           {corte.alertas.length > 0 && (
             <Text style={[styles.alerta, { color: cores.brassStrong }]}>
@@ -144,14 +142,6 @@ const styles = StyleSheet.create({
   pranchetaCabecalho: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   numeroGrande: { fontFamily: Display.family, fontSize: 18, letterSpacing: 1.4 },
   nomeGrande: { fontFamily: Display.family, fontSize: 24, letterSpacing: 1, lineHeight: 30 },
-  retrato: {
-    height: 150,
-    borderRadius: 10,
-    alignItems: 'center',
-    justifyContent: 'center',
-    padding: 16,
-  },
-  retratoTexto: { fontSize: 12, textAlign: 'center' },
   motivos: { gap: 4 },
   motivo: { fontSize: 14, lineHeight: 20 },
   alerta: { fontSize: 13, lineHeight: 19 },

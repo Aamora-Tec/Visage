@@ -57,6 +57,7 @@ export default function RootLayout() {
         <Stack.Screen name="consentimento" options={{ title: 'PRIVACIDADE' }} />
         <Stack.Screen name="captura" options={{ title: 'CAPTURA' }} />
         <Stack.Screen name="analise" options={{ title: 'ANÁLISE' }} />
+        <Stack.Screen name="modelo" options={{ title: 'SEU MODELO 3D' }} />
         <Stack.Screen name="recomendacoes" options={{ title: 'CORTES PARA VOCÊ' }} />
         <Stack.Screen name="corte" options={{ title: 'FICHA DO CORTE' }} />
         <Stack.Screen name="preview" options={{ title: 'PREVIEW 3D' }} />
