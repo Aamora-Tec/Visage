@@ -1,12 +1,26 @@
-import { router } from 'expo-router';
+import { router, useFocusEffect } from 'expo-router';
+import { useCallback, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { Display } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { obterConsentimento } from '@/lib/consentimento';
+import { listarLooks, type Look } from '@/lib/looks';
 
 export default function Home() {
   const cores = useTheme();
+  const [looks, setLooks] = useState<Look[]>([]);
+
+  // Recarrega ao voltar para a home: salvar ou revogar em outra tela reflete aqui.
+  useFocusEffect(
+    useCallback(() => {
+      let ativo = true;
+      listarLooks().then((l) => ativo && setLooks(l));
+      return () => {
+        ativo = false;
+      };
+    }, [])
+  );
 
   // RN01: sem consentimento registrado, a câmera não abre.
   async function comecarScan() {
@@ -50,11 +64,36 @@ export default function Home() {
 
       <View style={styles.looks}>
         <Text style={[styles.secao, { color: cores.text }]}>SEUS LOOKS</Text>
-        <View style={[styles.vazio, { borderColor: cores.frame }]}>
-          <Text style={[styles.vazioTexto, { color: cores.textSecondary }]}>
-            Nenhum look salvo ainda. O primeiro scan preenche esta parede.
-          </Text>
-        </View>
+        {looks.length === 0 ? (
+          <View style={[styles.vazio, { borderColor: cores.frame }]}>
+            <Text style={[styles.vazioTexto, { color: cores.textSecondary }]}>
+              Nenhum look salvo ainda. O primeiro scan preenche esta parede.
+            </Text>
+          </View>
+        ) : (
+          <View style={[styles.quadroLooks, { borderColor: cores.frame }]}>
+            {looks.map((look, i) => (
+              <Pressable
+                key={look.id}
+                accessibilityRole="button"
+                onPress={() => router.push({ pathname: '/corte', params: { lookId: look.id } })}
+                style={({ pressed }) => [
+                  styles.linhaLook,
+                  i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: cores.frame },
+                  pressed && { backgroundColor: cores.backgroundSelected },
+                ]}
+              >
+                <View style={styles.lookTextos}>
+                  <Text style={[styles.lookNome, { color: cores.text }]}>{look.nome.toUpperCase()}</Text>
+                  <Text style={[styles.lookData, { color: cores.textSecondary }]}>
+                    {new Date(look.criadoEm).toLocaleDateString('pt-BR')}
+                  </Text>
+                </View>
+                <Text style={[styles.lookScore, { color: cores.brassStrong }]}>{look.score}</Text>
+              </Pressable>
+            ))}
+          </View>
+        )}
       </View>
 
       <Pressable
@@ -100,6 +139,18 @@ const styles = StyleSheet.create({
     padding: 20,
   },
   vazioTexto: { fontSize: 14, lineHeight: 20, textAlign: 'center' },
+  quadroLooks: { borderWidth: 1, borderRadius: 14, overflow: 'hidden' },
+  linhaLook: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    paddingHorizontal: 16,
+    paddingVertical: 13,
+  },
+  lookTextos: { flex: 1, gap: 2 },
+  lookNome: { fontFamily: Display.familySemi, fontSize: 14 },
+  lookData: { fontSize: 12 },
+  lookScore: { fontFamily: Display.familyBold, fontSize: 14 },
   privacidade: { minHeight: 44, alignItems: 'center', justifyContent: 'center', marginTop: 4 },
   privacidadeTexto: { fontSize: 13, textDecorationLine: 'underline' },
 });
