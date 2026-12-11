@@ -49,6 +49,7 @@ export default function Corte() {
           motivos: rec.motivos,
           alertas: rec.alertas,
           manutencao: rec.manutencao,
+          comprimento: rec.comprimento,
           versaoRegras: rec.versaoRegras,
           perfil,
           criadoEm: new Date().toISOString(),

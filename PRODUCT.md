@@ -16,7 +16,7 @@ Delegada pelo usuário: React Native + Expo SDK 58, TypeScript, expo-router. Já
 
 ## Users
 
-Primário: consumidor (homem jovem adulto como primeiro público [inferido da fase 1 da especificação; abrangência de gêneros é decisão aberta]) que quer escolher um corte de cabelo com segurança antes de ir à barbearia. Situação de uso: sozinho, em casa, com o celular na mão, frequentemente antes de agendar o corte. Secundário (fase 2): barbeiro atendendo cliente no salão.
+Primário: consumidor de qualquer gênero (decisão do usuário em 11/12/2026: o app é multi-gênero; cortes não têm gênero no Visage — a preferência útil do perfil é o comprimento desejado) que quer escolher um corte de cabelo com segurança antes de ir ao salão ou à barbearia. Situação de uso: sozinho, em casa, com o celular na mão, frequentemente antes de agendar o corte. Secundário (fase 2): barbeiro atendendo cliente no salão.
 
 ## Product Purpose
 
@@ -38,7 +38,7 @@ Recomendação explicável baseada em visagismo (RN03: todo score traz motivos l
 - Dado biométrico sob LGPD: consentimento específico, retenção curta, exclusão efetiva. O design precisa comunicar confiança e controle sobre as fotos.
 - RN05: todo preview carrega o aviso de simulação — obrigação de produto, o design o integra sem escondê-lo.
 - Metas de desempenho que limitam o design: 30 fps no 3D em aparelho médio, resposta de slider em 100 ms, validação de captura em 100 ms/frame.
-- Decisões abertas [registradas, não inventar]: abrangência de gênero do catálogo no MVP; origem dos assets 3D; iOS e Android juntos ou beta Android primeiro.
+- Decisões abertas [registradas, não inventar]: origem dos assets/fotos do catálogo real; iOS e Android juntos ou beta Android primeiro. (Gênero: decidido — multi-gênero, cortes sem rótulo de gênero, preferência por comprimento.)
 
 ## Brand Commitments
 

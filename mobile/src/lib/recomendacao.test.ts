@@ -55,7 +55,7 @@ test('RN07: a saída carrega a versão das regras', () => {
 
 test('fio crespo recebe cortes desenhados para ele no topo da lista', () => {
   const r = recomendar({ formato: 'oval', tipoFio: 'crespo', densidade: 'alta', linha: 'cheia' });
-  assert.ok(['afro-medio', 'curly-top-fade', 'mid-fade-topo-medio', 'buzz-cut'].includes(r[0].corteId));
+  assert.ok(['big-chop', 'afro-medio', 'curly-top-fade', 'mid-fade-topo-medio', 'buzz-cut'].includes(r[0].corteId));
 });
 
 test('todo formato e fio têm pelo menos 3 recomendações válidas', () => {
@@ -80,4 +80,39 @@ test('scores ficam no intervalo 0-100 e ordenados', () => {
 test('catálogo não tem id duplicado', () => {
   const ids = CATALOGO.map((c) => c.id);
   assert.strictEqual(new Set(ids).size, ids.length);
+});
+
+test('preferência de comprimento curto devolve só cortes curtos', () => {
+  const r = recomendar({ ...QUADRADO_ONDULADO, comprimento: 'curto' }, 20);
+  assert.ok(r.length >= 3);
+  for (const rec of r) assert.strictEqual(rec.comprimento, 'curto');
+});
+
+test('comprimento longo alarga para médios sem deixar a lista rala', () => {
+  const r = recomendar({ ...QUADRADO_ONDULADO, comprimento: 'longo' }, 20);
+  assert.ok(r.length >= 3, `só ${r.length} com alvo longo`);
+  assert.ok(r.some((rec) => rec.comprimento === 'longo'));
+});
+
+test('multi-gênero: crespo curto tem o big chop no topo', () => {
+  const r = recomendar(
+    { formato: 'oval', tipoFio: 'crespo', densidade: 'alta', linha: 'cheia', comprimento: 'curto' },
+    20
+  );
+  assert.strictEqual(r[0].corteId, 'big-chop');
+});
+
+test('bob clássico em rosto quadrado carrega o aviso dos ângulos', () => {
+  const r = recomendar({ formato: 'quadrado', tipoFio: 'liso', densidade: 'media', linha: 'cheia', comprimento: 'medio' }, 20);
+  const bob = r.find((x) => x.corteId === 'bob-classico');
+  if (bob) assert.ok(bob.alertas.length > 0);
+});
+
+test('todo corte do catálogo tem parâmetros 3D', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const fonte = await readFile(new URL('./cabelo3d.ts', import.meta.url), 'utf8');
+  for (const corte of CATALOGO) {
+    const declarado = new RegExp(`['"]?${corte.id}['"]?\\s*:\\s*\\{`).test(fonte);
+    assert.ok(declarado, `${corte.id} sem parâmetros 3D em cabelo3d.ts`);
+  }
 });
