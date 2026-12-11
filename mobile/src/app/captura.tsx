@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { VisorCamera } from '@/components/visor-camera';
-import type { VisorCameraHandle } from '@/components/visor-camera.types';
+import type { PosicaoCamera, VisorCameraHandle } from '@/components/visor-camera.types';
 import { Display } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { lerPoseDaFoto } from '@/lib/leitor-pose';
@@ -12,6 +12,11 @@ import { validarLeitura } from '@/lib/validacao-pose';
 
 // Sequência de poses do scan (RF04). Validação automática de pose/luz (RF05-06)
 // entra com o MediaPipe na TASK-14; por ora a captura é manual.
+const CAMERAS: { valor: PosicaoCamera; rotulo: string }[] = [
+  { valor: 'front', rotulo: 'Câmera frontal' },
+  { valor: 'back', rotulo: 'Câmera traseira' },
+];
+
 const POSES: { id: Pose; rotulo: string; instrucao: string }[] = [
   { id: 'frontal', rotulo: 'FRONTAL', instrucao: 'Olhe direto para a câmera' },
   { id: 'meia-esq', rotulo: '45° ESQUERDA', instrucao: 'Vire levemente o rosto para a esquerda' },
@@ -28,6 +33,7 @@ export default function Captura() {
   const [capturando, setCapturando] = useState(false);
   const [aviso, setAviso] = useState<string | null>(null);
   const [fotoPendente, setFotoPendente] = useState<string | null>(null);
+  const [posicao, setPosicao] = useState<PosicaoCamera>('front');
 
   useEffect(() => {
     void iniciarScan();
@@ -37,7 +43,7 @@ export default function Captura() {
   const ultima = atual === POSES.length - 1;
 
   async function aceitarFoto(uri: string) {
-    await registrarFoto({ pose: pose.id, uri, capturadaEm: Date.now() });
+    await registrarFoto({ pose: pose.id, uri, capturadaEm: Date.now(), camera: posicao });
     const persistida = fotosDoScan().find((f) => f.pose === pose.id)?.uri ?? uri;
     setFotos((f) => ({ ...f, [pose.id]: persistida }));
     setAviso(null);
@@ -101,8 +107,37 @@ export default function Captura() {
         })}
       </View>
 
+      <View style={styles.cameras} accessibilityRole="radiogroup" accessibilityLabel="Câmera">
+        {CAMERAS.map((c) => {
+          const ativa = c.valor === posicao;
+          return (
+            <Pressable
+              key={c.valor}
+              accessibilityRole="radio"
+              accessibilityState={{ selected: ativa }}
+              onPress={() => setPosicao(c.valor)}
+              style={({ pressed }) => [
+                styles.opcaoCamera,
+                { borderColor: cores.frame, backgroundColor: cores.backgroundElement },
+                ativa && { backgroundColor: cores.brass, borderColor: cores.brass },
+                pressed && !ativa && { backgroundColor: cores.backgroundSelected },
+              ]}
+            >
+              <Text style={[styles.opcaoCameraTexto, { color: ativa ? cores.brassInk : cores.text }]}>
+                {c.rotulo}
+              </Text>
+            </Pressable>
+          );
+        })}
+      </View>
+      {posicao === 'back' && (
+        <Text style={[styles.dicaCamera, { color: cores.textSecondary }]}>
+          Peça para alguém fotografar você seguindo as poses.
+        </Text>
+      )}
+
       <View style={[styles.visor, { borderColor: cores.frame }]}>
-        <VisorCamera ref={visor} />
+        <VisorCamera ref={visor} posicao={posicao} />
       </View>
 
       <View style={styles.legenda}>
@@ -142,6 +177,17 @@ export default function Captura() {
 
 const styles = StyleSheet.create({
   tela: { flex: 1, padding: 24, gap: 16 },
+  cameras: { flexDirection: 'row', gap: 8, justifyContent: 'center' },
+  opcaoCamera: {
+    minHeight: 44,
+    borderRadius: 10,
+    borderWidth: 1,
+    paddingHorizontal: 16,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  opcaoCameraTexto: { fontSize: 14 },
+  dicaCamera: { fontSize: 13, textAlign: 'center', marginTop: -6 },
   progresso: { flexDirection: 'row', gap: 10, justifyContent: 'center' },
   marcador: {
     width: 44,

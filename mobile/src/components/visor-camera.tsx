@@ -6,12 +6,12 @@ import { useTheme } from '@/hooks/use-theme';
 
 import type { VisorCameraHandle, VisorCameraProps } from './visor-camera.types';
 
-/** Visor com a câmera frontal real (vision-camera). Só roda em development build. */
+/** Visor com a câmera real (vision-camera), frontal ou traseira. Só roda em development build. */
 export const VisorCamera = forwardRef<VisorCameraHandle, VisorCameraProps>(
-  function VisorCamera(_props, ref) {
+  function VisorCamera({ posicao = 'front' }, ref) {
     const cores = useTheme();
     const camera = useRef<Camera>(null);
-    const device = useCameraDevice('front');
+    const device = useCameraDevice(posicao);
     const { hasPermission, requestPermission } = useCameraPermission();
 
     useEffect(() => {
@@ -57,7 +57,7 @@ export const VisorCamera = forwardRef<VisorCameraHandle, VisorCameraProps>(
       return (
         <View style={[styles.aviso, { backgroundColor: cores.mirror }]}>
           <Text style={[styles.avisoTexto, { color: cores.shellInk }]}>
-            Nenhuma câmera frontal encontrada neste aparelho.
+            {posicao === 'front' ? 'Nenhuma câmera frontal' : 'Nenhuma câmera traseira'} encontrada neste aparelho.
           </Text>
         </View>
       );

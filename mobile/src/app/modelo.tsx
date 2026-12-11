@@ -11,6 +11,7 @@ import { useTheme } from '@/hooks/use-theme';
 import { proporcoesDeMedidas } from '@/lib/cabeca3d';
 import { medidasDoScan } from '@/lib/perfil';
 import { fotosDoScan } from '@/lib/scan';
+import { orientarTextura } from '@/lib/espelho-textura';
 import { carregarTextura } from '@/lib/textura';
 
 /**
@@ -27,7 +28,8 @@ export default function Modelo() {
     let ativo = true;
     const frontal = fotosDoScan().find((f) => f.pose === 'frontal');
     if (frontal) {
-      carregarTextura(frontal.uri).then((t) => {
+      carregarTextura(frontal.uri).then((carregada) => {
+        const t = carregada ? orientarTextura(carregada, frontal.camera) : null;
         if (ativo) setTexturaRosto(t);
         else t?.dispose?.();
       });

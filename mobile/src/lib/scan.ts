@@ -14,6 +14,8 @@ export type FotoDoScan = {
   pose: Pose;
   uri: string;
   capturadaEm: number;
+  /** Câmera usada: a frontal sai espelhada (selfie), a traseira não. */
+  camera?: 'front' | 'back';
 };
 
 export type ScanSalvo = {
