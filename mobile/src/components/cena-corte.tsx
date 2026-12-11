@@ -22,6 +22,7 @@ export function CenaCorte({
   escalaLateral = 1,
   rotacao,
   autoGirar = false,
+  corDoCabelo,
 }: {
   proporcoes: ProporcoesCabeca;
   corteId?: string;
@@ -29,6 +30,8 @@ export function CenaCorte({
   escalaLateral?: number;
   rotacao?: RotacaoRef;
   autoGirar?: boolean;
+  /** Sobrepõe a cor padrão do corte (RF25). */
+  corDoCabelo?: string;
 }) {
   const grupo = useRef<THREE.Group>(null);
   const corte = corteId ? (CORTES_3D[corteId] ?? CORTE_3D_PADRAO) : null;
@@ -62,7 +65,7 @@ export function CenaCorte({
         </mesh>
         {geoCabelo && corte ? (
           <mesh geometry={geoCabelo}>
-            <meshStandardMaterial color={corte.cor} roughness={0.55} />
+            <meshStandardMaterial color={corDoCabelo ?? corte.cor} roughness={0.55} />
           </mesh>
         ) : null}
       </group>
