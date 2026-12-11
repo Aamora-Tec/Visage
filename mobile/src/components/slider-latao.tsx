@@ -1,7 +1,7 @@
-import { useRef, useState } from 'react';
-import { PanResponder, StyleSheet, Text, View } from 'react-native';
+import { useEffect, useRef, useState } from 'react';
+import { PanResponder, StyleSheet, Text, View, type GestureResponderHandlers } from 'react-native';
 
-import { Display, Fonts } from '@/constants/theme';
+import { Fonts } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
 /**
@@ -26,20 +26,29 @@ export function SliderLatao({
   const cores = useTheme();
   const [largura, setLargura] = useState(1);
   const larguraRef = useRef(1);
+  const faixaRef = useRef({ minimo, maximo, aoMudar });
+  const [panHandlers, setPanHandlers] = useState<GestureResponderHandlers | Record<string, never>>({});
 
-  const responder = useRef(
-    PanResponder.create({
+  // Sempre os valores mais novos para o gesto (o responder vive além do render).
+  useEffect(() => {
+    faixaRef.current = { minimo, maximo, aoMudar };
+  });
+
+  // Responder montado num effect: o React Compiler não aceita closures com refs no render.
+  useEffect(() => {
+    const aplicar = (x: number) => {
+      const { minimo: min, maximo: max, aoMudar: mudar } = faixaRef.current;
+      const f = Math.min(1, Math.max(0, x / larguraRef.current));
+      mudar(min + (max - min) * f);
+    };
+    const responder = PanResponder.create({
       onStartShouldSetPanResponder: () => true,
       onMoveShouldSetPanResponder: () => true,
       onPanResponderGrant: (e) => aplicar(e.nativeEvent.locationX),
       onPanResponderMove: (e) => aplicar(e.nativeEvent.locationX),
-    })
-  ).current;
-
-  function aplicar(x: number) {
-    const f = Math.min(1, Math.max(0, x / larguraRef.current));
-    aoMudar(minimo + (maximo - minimo) * f);
-  }
+    });
+    setPanHandlers(responder.panHandlers);
+  }, []);
 
   const fracao = (valor - minimo) / (maximo - minimo);
 
@@ -50,7 +59,7 @@ export function SliderLatao({
         <Text style={[styles.leitura, { color: cores.brassStrong }]}>{formatar(valor)}</Text>
       </View>
       <View
-        {...responder.panHandlers}
+        {...panHandlers}
         accessibilityRole="adjustable"
         accessibilityLabel={rotulo}
         accessibilityValue={{ min: minimo, max: maximo, now: Math.round(valor * 100) / 100 }}

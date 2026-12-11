@@ -2,6 +2,8 @@
 // e classifica o formato com confiança. Puro e determinístico (RNF10); o
 // detector nativo (ML Kit) só entrega os pontos.
 
+import type { FormatoRosto } from './recomendacao';
+
 export type Ponto = { x: number; y: number };
 
 export type Medidas = {
@@ -10,8 +12,6 @@ export type Medidas = {
   macas: number;
   mandibula: number;
 };
-
-import type { FormatoRosto } from './recomendacao';
 
 export type ResultadoFormato = {
   formato: FormatoRosto;

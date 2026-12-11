@@ -39,7 +39,6 @@ test('mandíbula mais larga muda o perfil na altura da mandíbula, não nas maç
 function caixa(geo: ReturnType<typeof construirCabeca>) {
   const pos = geo.attributes.position;
   let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity, minZ = Infinity, maxZ = -Infinity;
-  const picoZPorFaixa: Record<string, number> = {};
   for (let i = 0; i < pos.count; i++) {
     const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i);
     minX = Math.min(minX, x); maxX = Math.max(maxX, x);

@@ -46,6 +46,10 @@ jobs:
       - name: Typecheck
         run: npm run typecheck
 
+      # Inclui as regras do React Compiler (ligado no app.json).
+      - name: Lint
+        run: npm run lint
+
       - name: Testes com cobertura
         id: testes
         run: npm run test:ci

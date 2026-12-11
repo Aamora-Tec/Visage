@@ -1,12 +1,12 @@
 import { router } from 'expo-router';
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { PanResponder, Pressable, StyleSheet, Text, View } from 'react-native';
+import { useEffect, useMemo, useState } from 'react';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import type * as THREE from 'three';
 
-import { CenaCorte, type RotacaoRef } from '@/components/cena-corte';
-import { Canvas } from '@/components/fiber';
+import { PalcoGL } from '@/components/palco-gl';
 import { Palco3DSeguro } from '@/components/palco-3d';
 import { Display } from '@/constants/theme';
+import { useGiroPorArrasto } from '@/hooks/use-giro';
 import { useTheme } from '@/hooks/use-theme';
 import { proporcoesDeMedidas } from '@/lib/cabeca3d';
 import { medidasDoScan } from '@/lib/perfil';
@@ -37,34 +37,19 @@ export default function Modelo() {
     };
   }, []);
 
-  const rotacao: RotacaoRef = useRef({ y: 0.4, x: 0.05 });
-  const ultimo = useRef({ y: 0.4, x: 0.05 });
-  const responder = useRef(
-    PanResponder.create({
-      onStartShouldSetPanResponder: () => true,
-      onMoveShouldSetPanResponder: () => true,
-      onPanResponderMove: (_e, g) => {
-        rotacao.current = {
-          y: ultimo.current.y + g.dx * 0.01,
-          x: Math.min(0.5, Math.max(-0.5, ultimo.current.x + g.dy * 0.006)),
-        };
-      },
-      onPanResponderRelease: () => {
-        ultimo.current = { ...rotacao.current };
-      },
-    })
-  ).current;
+  const { rotacao, panHandlers } = useGiroPorArrasto();
 
   return (
     <View style={styles.tela}>
       <View
-        {...responder.panHandlers}
+        {...panHandlers}
         style={[styles.palco, { backgroundColor: cores.mirror, borderColor: cores.frame }]}
       >
         <Palco3DSeguro>
-          <Canvas camera={{ position: [0, 0.08, 3.9], fov: 32 }}>
-            <CenaCorte proporcoes={proporcoes} rotacao={rotacao} texturaRosto={texturaRosto} />
-          </Canvas>
+          <PalcoGL
+            rotacao={rotacao}
+            config={{ proporcoes, texturaRosto, corFundo: cores.mirror }}
+          />
         </Palco3DSeguro>
         <Text style={[styles.dica, { color: cores.shellInkSecondary }]}>
           Arraste para girar o seu modelo
