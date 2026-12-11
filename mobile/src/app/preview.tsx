@@ -1,6 +1,6 @@
 import { useLocalSearchParams } from 'expo-router';
 import { useMemo, useRef, useState } from 'react';
-import { PanResponder, StyleSheet, Text, View } from 'react-native';
+import { PanResponder, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { CenaCorte, type RotacaoRef } from '@/components/cena-corte';
 import { Canvas } from '@/components/fiber';
@@ -10,6 +10,7 @@ import { Display } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { proporcoesDeMedidas } from '@/lib/cabeca3d';
 import { CORTE_3D_PADRAO, CORTES_3D } from '@/lib/cabelo3d';
+import { CORES_CABELO } from '@/lib/cores-cabelo';
 import { medidasDoScan } from '@/lib/perfil';
 import { CATALOGO } from '@/lib/recomendacao';
 
@@ -27,6 +28,7 @@ export default function Preview() {
 
   const [escalaTopo, setEscalaTopo] = useState(1);
   const [escalaLateral, setEscalaLateral] = useState(1);
+  const [corDoCabelo, setCorDoCabelo] = useState<string | undefined>(undefined);
   const rotacao: RotacaoRef = useRef({ y: 0.4, x: 0.05 });
   const ultimo = useRef({ y: 0.4, x: 0.05 });
 
@@ -62,6 +64,7 @@ export default function Preview() {
               escalaTopo={escalaTopo}
               escalaLateral={escalaLateral}
               rotacao={rotacao}
+              corDoCabelo={corDoCabelo}
             />
           </Canvas>
         </Palco3DSeguro>
@@ -71,6 +74,26 @@ export default function Preview() {
       </View>
 
       <Text style={[styles.nome, { color: cores.text }]}>{nomeCorte.toUpperCase()}</Text>
+
+      <View style={styles.paleta} accessibilityLabel="Cor do cabelo">
+        {CORES_CABELO.map((c) => {
+          const ativa = corDoCabelo === c.hex || (!corDoCabelo && c.id === 'castanho-escuro');
+          return (
+            <Pressable
+              key={c.id}
+              accessibilityRole="button"
+              accessibilityLabel={`Cor ${c.rotulo}`}
+              accessibilityState={{ selected: ativa }}
+              onPress={() => setCorDoCabelo(c.hex)}
+              style={[
+                styles.amostra,
+                { backgroundColor: c.hex, borderColor: ativa ? cores.brass : cores.frame },
+                ativa && styles.amostraAtiva,
+              ]}
+            />
+          );
+        })}
+      </View>
 
       <SliderLatao
         rotulo="Comprimento do topo"
@@ -101,5 +124,8 @@ const styles = StyleSheet.create({
   palco: { flex: 1, borderRadius: 20, borderWidth: 1, overflow: 'hidden' },
   dica: { position: 'absolute', bottom: 10, alignSelf: 'center', fontSize: 11, paddingHorizontal: 12, textAlign: 'center' },
   nome: { fontFamily: Display.family, fontSize: 20, letterSpacing: 1.2, textAlign: 'center' },
+  paleta: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, justifyContent: 'center' },
+  amostra: { width: 34, height: 34, borderRadius: 17, borderWidth: 2 },
+  amostraAtiva: { borderWidth: 3, transform: [{ scale: 1.12 }] },
   aviso: { fontSize: 10, letterSpacing: 0.8, textAlign: 'center' },
 });
