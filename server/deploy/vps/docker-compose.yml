@@ -16,6 +16,8 @@ services:
     env_file: [.env, secrets.env]
     environment:
       PORT: 8080
+      # Haiku 5.5: menos de R$ 0,01 por scan. claude-opus-5-5 é mais preciso (~R$ 0,25).
+      MODELO_IA: claude-haiku-5-5
       LIMITE_POR_IP_HORA: 20
       LIMITE_POR_DIA: 500
     networks: [visage-api]

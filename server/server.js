@@ -7,7 +7,7 @@
 // As fotos ficam só na memória do pedido: nada é gravado em disco nem logado.
 //
 // Env: ANTHROPIC_API_KEY, VISAGE_APP_KEY (chave que o APK manda em x-visage-chave),
-//      PORT (8080), LIMITE_POR_IP_HORA (20), LIMITE_POR_DIA (500)
+//      MODELO_IA (claude-haiku-5-5), PORT (8080), LIMITE_POR_IP_HORA (20), LIMITE_POR_DIA (500)
 
 const http = require("node:http");
 const crypto = require("node:crypto");
@@ -17,7 +17,11 @@ const { SCHEMA, SISTEMA, validarPedido, montarConteudo, normalizarResultado, cri
 
 const PORT = Number(process.env.PORT || 8080);
 const CHAVE_APP = process.env.VISAGE_APP_KEY || "";
-const MODELO = "claude-opus-5-5";
+// Haiku por custo (menos de R$ 0,01 por scan). Para mais precisão, MODELO_IA=claude-opus-5-5
+// no docker-compose, sem mexer no código.
+const MODELO = process.env.MODELO_IA || "claude-haiku-5-5";
+// O Haiku não tem reserva automática quando recusa; Opus e Sonnet têm.
+const COM_RESERVA = !MODELO.startsWith("claude-haiku");
 const MAX_CORPO = 10 * 1024 * 1024;
 
 const permitir = criarLimite({
@@ -64,8 +68,7 @@ async function analisar(fotos) {
     model: MODELO,
     max_tokens: 16000,
     // Se o classificador de segurança recusar, a API refaz no modelo de reserva recomendado.
-    betas: ["server-side-fallback-2026-07-01"],
-    fallbacks: "default",
+    ...(COM_RESERVA ? { betas: ["server-side-fallback-2026-07-01"], fallbacks: "default" } : {}),
     system: SISTEMA,
     messages: [{ role: "user", content: montarConteudo(fotos) }],
     output_config: {
