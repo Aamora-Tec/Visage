@@ -44,8 +44,11 @@ export async function detectarRostos(uri: string, modo: ModoDeteccao): Promise<R
     await ModuloNativo.initialize(OPCOES[modo]);
     modoConfigurado = modo;
   }
-  const resultado = (await ModuloNativo.detectFaces(uri)) as RNMLKitFaceDetectionResult | undefined;
+  const resultado = (await ModuloNativo.detectFaces(uri)) as Partial<RNMLKitFaceDetectionResult> | undefined;
   if (!resultado) throw new Error('o detector não devolveu resultado');
-  if (!resultado.success) throw new Error(resultado.error ?? 'detecção falhou sem mensagem');
+  // No Android o resultado traz só faces e imagePath: success e error existem
+  // só no iOS, apesar dos tipos do pacote. Falha só quando vier explícita.
+  if (resultado.success === false) throw new Error(resultado.error ?? 'detecção falhou sem mensagem');
   return resultado.faces ?? [];
 }
+
