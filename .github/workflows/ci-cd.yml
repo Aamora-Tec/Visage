@@ -143,6 +143,21 @@ jobs:
       - name: Instalar dependências
         run: npm ci
 
+      # Versão que o telefone mostra = a tag (vX.Y.Z → X.Y.Z); merge na main vira X.Y.Z-main.
+      # versionCode = número do run, sempre crescente, para instalar por cima.
+      - name: Carimbar a versão no app
+        run: |
+          VERSAO="${GITHUB_REF_NAME#v}"
+          [ "${{ github.ref }}" = "refs/heads/main" ] && VERSAO="$(node -p "require('./app.json').expo.version")-main"
+          node -e "
+            const fs = require('fs');
+            const j = JSON.parse(fs.readFileSync('app.json', 'utf8'));
+            j.expo.version = process.argv[1];
+            j.expo.android = { ...j.expo.android, versionCode: Number(process.argv[2]) };
+            fs.writeFileSync('app.json', JSON.stringify(j, null, 2));
+            console.log('versão', j.expo.version, 'versionCode', j.expo.android.versionCode);
+          " "$VERSAO" "${{ github.run_number }}"
+
       - name: Gerar projeto Android (prebuild)
         run: npx expo prebuild --platform android --no-install
 

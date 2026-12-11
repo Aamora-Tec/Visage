@@ -54,8 +54,8 @@
     "web": "expo start --web",
     "lint": "expo lint",
     "typecheck": "tsc --noEmit",
-    "test": "node --experimental-strip-types --test src/lib/recomendacao.test.ts src/lib/analise-rosto.test.ts src/lib/cabeca3d.test.ts src/lib/validacao-pose.test.ts src/lib/mascara-facial.test.ts src/lib/espelho-textura.test.ts src/lib/guarda-gl.test.ts src/lib/orientacao-foto.test.ts",
-    "test:ci": "node --experimental-strip-types --test --experimental-test-coverage --test-coverage-exclude=**/*.test.ts --test-reporter=tap --test-reporter-destination=tap.txt src/lib/recomendacao.test.ts src/lib/analise-rosto.test.ts src/lib/cabeca3d.test.ts src/lib/validacao-pose.test.ts src/lib/mascara-facial.test.ts src/lib/espelho-textura.test.ts src/lib/guarda-gl.test.ts src/lib/orientacao-foto.test.ts"
+    "test": "node --experimental-strip-types --test src/lib/recomendacao.test.ts src/lib/analise-rosto.test.ts src/lib/cabeca3d.test.ts src/lib/validacao-pose.test.ts src/lib/mascara-facial.test.ts src/lib/espelho-textura.test.ts src/lib/guarda-gl.test.ts src/lib/orientacao-foto.test.ts src/lib/oval-rosto.test.ts",
+    "test:ci": "node --experimental-strip-types --test --experimental-test-coverage --test-coverage-exclude=**/*.test.ts --test-reporter=tap --test-reporter-destination=tap.txt src/lib/recomendacao.test.ts src/lib/analise-rosto.test.ts src/lib/cabeca3d.test.ts src/lib/validacao-pose.test.ts src/lib/mascara-facial.test.ts src/lib/espelho-textura.test.ts src/lib/guarda-gl.test.ts src/lib/orientacao-foto.test.ts src/lib/oval-rosto.test.ts"
   },
   "private": true
 }
