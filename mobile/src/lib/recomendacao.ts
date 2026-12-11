@@ -1,0 +1,350 @@
+// Motor de recomendação v0: regras de visagismo em tabela (camada 1 da seção 6.7
+// da especificação). Puro e determinístico; o perfil vem da análise (TASK-14).
+//
+// RN03: toda recomendação sai com pelo menos dois motivos legíveis.
+// RN04: corte incompatível com o fio é excluído ou rotulado com alerta.
+// RN07: a saída carrega VERSAO_REGRAS para auditoria.
+
+export const VERSAO_REGRAS = 1;
+
+export type FormatoRosto =
+  | 'oval'
+  | 'redondo'
+  | 'quadrado'
+  | 'retangular'
+  | 'coracao'
+  | 'diamante'
+  | 'triangular';
+
+export type TipoFio = 'liso' | 'ondulado' | 'cacheado' | 'crespo';
+export type Densidade = 'baixa' | 'media' | 'alta';
+export type LinhaCabelo = 'cheia' | 'entradas-leves' | 'entradas-marcadas';
+export type Manutencao = 'baixa' | 'media' | 'alta';
+
+export type Perfil = {
+  formato: FormatoRosto;
+  tipoFio: TipoFio;
+  densidade: Densidade;
+  linha: LinhaCabelo;
+};
+
+export type Recomendacao = {
+  corteId: string;
+  nome: string;
+  score: number;
+  motivos: string[];
+  alertas: string[];
+  manutencao: Manutencao;
+  versaoRegras: number;
+};
+
+type PontoComMotivo = { pontos: number; motivo: string };
+
+type Corte = {
+  id: string;
+  nome: string;
+  manutencao: Manutencao;
+  /** Afinidade por formato (0-40) com o motivo legível. Formato ausente = neutro (10, sem motivo). */
+  formatos: Partial<Record<FormatoRosto, PontoComMotivo>>;
+  /** Afinidade por fio (até ±25). Motivo quando positivo; alerta quando negativo. */
+  fios: Partial<Record<TipoFio, { pontos: number; motivo?: string; alerta?: string }>>;
+  /** true = o corte simplesmente não existe nesse fio sem química (RN04: excluir). */
+  incompativelCom?: TipoFio[];
+  densidades?: Partial<Record<Densidade, PontoComMotivo>>;
+  linhas?: Partial<Record<LinhaCabelo, PontoComMotivo>>;
+};
+
+const BASE = 45;
+const NEUTRO_FORMATO = 10;
+
+export const CATALOGO: Corte[] = [
+  {
+    id: 'textured-crop',
+    nome: 'Textured Crop',
+    manutencao: 'baixa',
+    formatos: {
+      quadrado: { pontos: 32, motivo: 'Volume no topo alonga o rosto quadrado' },
+      redondo: { pontos: 26, motivo: 'A franja reta curta estrutura o rosto redondo' },
+      oval: { pontos: 24, motivo: 'Formato oval aceita o topo texturizado sem ajustes' },
+      retangular: { pontos: 10, motivo: 'Topo baixo evita alongar ainda mais o rosto' },
+    },
+    fios: {
+      ondulado: { pontos: 18, motivo: 'A textura natural do fio ondulado faz o trabalho do corte' },
+      liso: { pontos: 10, motivo: 'Fio liso segura a franja do crop no lugar' },
+      cacheado: { pontos: 8, motivo: 'Cacho curto vira a textura do topo' },
+      crespo: { pontos: 4 },
+    },
+    densidades: { media: { pontos: 6, motivo: 'Densidade média sustenta o topo sem pesar' } },
+    linhas: { 'entradas-leves': { pontos: 8, motivo: 'A franja do crop cobre entradas leves' } },
+  },
+  {
+    id: 'mid-fade-topo-medio',
+    nome: 'Mid Fade com Topo Médio',
+    manutencao: 'media',
+    formatos: {
+      quadrado: { pontos: 28, motivo: 'Laterais curtas afinam a mandíbula marcada' },
+      redondo: { pontos: 30, motivo: 'Altura no topo e lateral rente alongam o rosto redondo' },
+      oval: { pontos: 24, motivo: 'Proporção clássica para o rosto oval' },
+      diamante: { pontos: 18, motivo: 'O degradê médio equilibra as maçãs largas' },
+      coracao: { pontos: 16, motivo: 'Laterais limpas equilibram a testa mais larga' },
+      triangular: { pontos: 18, motivo: 'Lateral rente afina a mandíbula larga' },
+    },
+    fios: {
+      liso: { pontos: 12, motivo: 'Fio liso desenha a transição do fade com precisão' },
+      ondulado: { pontos: 14, motivo: 'A onda dá movimento ao topo médio' },
+      cacheado: { pontos: 12, motivo: 'O contraste cacho em cima e pele embaixo valoriza o corte' },
+      crespo: { pontos: 10, motivo: 'Base do afro fade: textura em cima, transição limpa' },
+    },
+    densidades: { alta: { pontos: 6, motivo: 'Densidade alta preenche o topo médio' } },
+  },
+  {
+    id: 'franja-lateral',
+    nome: 'Franja Lateral',
+    manutencao: 'media',
+    formatos: {
+      quadrado: { pontos: 24, motivo: 'A diagonal da franja quebra a simetria e suaviza os ângulos' },
+      retangular: { pontos: 26, motivo: 'A franja encurta visualmente o rosto comprido' },
+      coracao: { pontos: 24, motivo: 'Cobre parte da testa larga do rosto coração' },
+      diamante: { pontos: 20, motivo: 'Suaviza a testa estreita do rosto diamante' },
+    },
+    fios: {
+      liso: { pontos: 16, motivo: 'A franja lateral assenta naturalmente no fio liso' },
+      ondulado: { pontos: 10, motivo: 'A onda dá caimento vivo à franja' },
+      cacheado: { pontos: -8, alerta: 'Cacho encurta a franja ao secar — pede comprimento extra' },
+    },
+    incompativelCom: ['crespo'],
+    linhas: { 'entradas-leves': { pontos: 10, motivo: 'A franja disfarça entradas leves' } },
+  },
+  {
+    id: 'pompadour-curto',
+    nome: 'Pompadour Curto',
+    manutencao: 'alta',
+    formatos: {
+      quadrado: { pontos: 22, motivo: 'Altura no topo equilibra a largura da testa' },
+      redondo: { pontos: 24, motivo: 'O volume vertical alonga o rosto redondo' },
+      oval: { pontos: 20, motivo: 'Clássico que o rosto oval carrega sem esforço' },
+      triangular: { pontos: 18, motivo: 'Volume no topo compensa a mandíbula larga' },
+    },
+    fios: {
+      liso: { pontos: 14, motivo: 'Fio liso modela o pompadour com finalizador' },
+      ondulado: { pontos: 8, motivo: 'A onda dá corpo extra ao volume' },
+      cacheado: { pontos: -6, alerta: 'Exige escova ou produto para alinhar o volume' },
+      crespo: { pontos: -10, alerta: 'Só com alisamento ou texturização química' },
+    },
+    densidades: {
+      baixa: { pontos: -6, motivo: 'Densidade baixa não sustenta o volume do topo' },
+      alta: { pontos: 8, motivo: 'Densidade alta sustenta o volume sem truque' },
+    },
+  },
+  {
+    id: 'buzz-cut',
+    nome: 'Buzz Cut',
+    manutencao: 'baixa',
+    formatos: {
+      oval: { pontos: 26, motivo: 'Expõe as proporções equilibradas do rosto oval' },
+      quadrado: { pontos: 18, motivo: 'Valoriza o maxilar definido' },
+      diamante: { pontos: 16, motivo: 'Mostra a estrutura óssea do rosto diamante' },
+      triangular: { pontos: 10, motivo: 'Uniforme, tira o peso visual da mandíbula' },
+      coracao: { pontos: 8, motivo: 'Assume o formato e desvia o foco da testa' },
+      redondo: { pontos: -4, motivo: 'Sem volume para alongar, o rosto redondo fica mais evidente' },
+    },
+    fios: {
+      liso: { pontos: 8, motivo: 'Funciona em qualquer fio — é máquina e pente' },
+      ondulado: { pontos: 8, motivo: 'Funciona em qualquer fio — é máquina e pente' },
+      cacheado: { pontos: 10, motivo: 'Realça o desenho do cacho rente' },
+      crespo: { pontos: 12, motivo: 'Base do corte baixo: limpo, uniforme e sem manutenção' },
+    },
+    linhas: {
+      'entradas-marcadas': { pontos: 12, motivo: 'Uniformiza a linha do cabelo e assume as entradas' },
+    },
+  },
+  {
+    id: 'side-part',
+    nome: 'Side Part Clássico',
+    manutencao: 'media',
+    formatos: {
+      oval: { pontos: 26, motivo: 'O risco lateral é o clássico do rosto oval' },
+      retangular: { pontos: 20, motivo: 'A divisão lateral tira altura do rosto comprido' },
+      redondo: { pontos: 16, motivo: 'A assimetria do risco afina o rosto redondo' },
+    },
+    fios: {
+      liso: { pontos: 16, motivo: 'O risco pede fio liso para ficar desenhado' },
+      ondulado: { pontos: 6, motivo: 'Com finalizador, a onda mantém o risco' },
+      cacheado: { pontos: -10, alerta: 'O risco se perde no cacho sem produto pesado' },
+    },
+    incompativelCom: ['crespo'],
+  },
+  {
+    id: 'french-crop-pesado',
+    nome: 'French Crop com Franja Pesada',
+    manutencao: 'baixa',
+    formatos: {
+      retangular: { pontos: 28, motivo: 'A franja pesada encurta o terço superior do rosto' },
+      coracao: { pontos: 22, motivo: 'Reduz a testa larga do rosto coração' },
+      quadrado: { pontos: 16, motivo: 'A linha reta da franja conversa com os ângulos do rosto' },
+    },
+    fios: {
+      liso: { pontos: 12, motivo: 'A franja reta assenta no fio liso' },
+      ondulado: { pontos: 12, motivo: 'A versão texturizada vive bem na onda' },
+      cacheado: { pontos: 6, motivo: 'Franja cacheada pesada funciona com comprimento extra' },
+      crespo: { pontos: -4, alerta: 'A franja pede encolhimento calculado — alinhar com o barbeiro' },
+    },
+    linhas: {
+      'entradas-leves': { pontos: 12, motivo: 'A franja pesada esconde entradas leves' },
+      'entradas-marcadas': { pontos: 14, motivo: 'Cobre entradas marcadas sem cirurgia' },
+    },
+  },
+  {
+    id: 'afro-medio',
+    nome: 'Afro Médio Definido',
+    manutencao: 'media',
+    formatos: {
+      retangular: { pontos: 14, motivo: 'O volume lateral equilibra o rosto comprido' },
+      diamante: { pontos: 18, motivo: 'A moldura arredondada suaviza as maçãs salientes' },
+      oval: { pontos: 18, motivo: 'Moldura cheia que o rosto oval sustenta' },
+      triangular: { pontos: 16, motivo: 'Volume no topo rebalanceia a mandíbula larga' },
+      coracao: { pontos: 12, motivo: 'A moldura cheia reequilibra testa e queixo' },
+      quadrado: { pontos: 12, motivo: 'A moldura arredondada suaviza os ângulos do rosto' },
+    },
+    fios: {
+      crespo: { pontos: 22, motivo: 'Desenhado para a estrutura do fio crespo' },
+      cacheado: { pontos: 14, motivo: 'Cacho fechado sustenta a forma do afro' },
+    },
+    incompativelCom: ['liso', 'ondulado'],
+    densidades: { alta: { pontos: 8, motivo: 'Densidade alta dá a forma cheia do afro' } },
+  },
+  {
+    id: 'curly-top-fade',
+    nome: 'Curly Top com Fade',
+    manutencao: 'media',
+    formatos: {
+      quadrado: { pontos: 20, motivo: 'O cacho no topo suaviza os ângulos do rosto' },
+      retangular: { pontos: 18, motivo: 'Volume controlado sem alongar o rosto' },
+      redondo: { pontos: 20, motivo: 'Altura do cacho mais lateral rente alongam o rosto redondo' },
+      oval: { pontos: 20, motivo: 'Textura em cima com moldura limpa' },
+      coracao: { pontos: 16, motivo: 'O topo arredondado suaviza a testa larga' },
+      diamante: { pontos: 16, motivo: 'O volume no topo alarga a testa estreita do diamante' },
+      triangular: { pontos: 16, motivo: 'Peso no topo contrabalança a mandíbula larga' },
+    },
+    fios: {
+      cacheado: { pontos: 22, motivo: 'O corte existe para o cacho: topo definido, lateral limpa' },
+      crespo: { pontos: 18, motivo: 'Versão com esponja define o topo no fio crespo' },
+    },
+    incompativelCom: ['liso', 'ondulado'],
+  },
+  {
+    id: 'slick-back',
+    nome: 'Slick Back',
+    manutencao: 'alta',
+    formatos: {
+      redondo: { pontos: 20, motivo: 'Puxado para trás, cria linhas verticais no rosto redondo' },
+      oval: { pontos: 18, motivo: 'Deixa o rosto oval em evidência' },
+      coracao: { pontos: 14, motivo: 'Abre a testa com intenção, assumindo o formato' },
+    },
+    fios: {
+      liso: { pontos: 16, motivo: 'Fio liso é a matéria-prima do slick back' },
+      ondulado: { pontos: 6, motivo: 'A onda segura o penteado com menos produto' },
+      cacheado: { pontos: -12, alerta: 'Só se mantém com produto pesado todos os dias' },
+    },
+    incompativelCom: ['crespo'],
+    linhas: {
+      'entradas-marcadas': { pontos: -8, motivo: 'Puxar para trás expõe as entradas marcadas' },
+    },
+  },
+  {
+    id: 'caesar',
+    nome: 'Caesar',
+    manutencao: 'baixa',
+    formatos: {
+      retangular: { pontos: 24, motivo: 'A franja curta reta encurta o rosto comprido' },
+      coracao: { pontos: 18, motivo: 'Reduz a testa do rosto coração sem esconder' },
+      oval: { pontos: 16, motivo: 'Corte baixo e prático para o rosto oval' },
+    },
+    fios: {
+      liso: { pontos: 10, motivo: 'A franja reta do Caesar vive bem no fio liso' },
+      ondulado: { pontos: 10, motivo: 'Textura curta esconde a onda rebelde' },
+      cacheado: { pontos: 10, motivo: 'O cacho curto preenche o corte uniforme' },
+      crespo: { pontos: 8, motivo: 'Versão baixa funciona com o desenho do crespo' },
+    },
+    linhas: { 'entradas-leves': { pontos: 10, motivo: 'A franja curta disfarça o início das entradas' } },
+  },
+  {
+    id: 'undercut-solto',
+    nome: 'Undercut com Topo Solto',
+    manutencao: 'media',
+    formatos: {
+      diamante: { pontos: 22, motivo: 'O contraste lateral valoriza as maçãs do rosto diamante' },
+      oval: { pontos: 18, motivo: 'O topo solto cai bem na proporção oval' },
+      triangular: { pontos: 20, motivo: 'Peso no topo contrabalança a mandíbula larga' },
+    },
+    fios: {
+      ondulado: { pontos: 16, motivo: 'A onda solta é o ponto do undercut despojado' },
+      liso: { pontos: 10, motivo: 'Topo liso solto pede pouco produto' },
+      cacheado: { pontos: 12, motivo: 'O cacho solto no topo faz o contraste sozinho' },
+      crespo: { pontos: 4 },
+    },
+    densidades: { baixa: { pontos: -4, motivo: 'Topo ralo entrega menos contraste' } },
+  },
+];
+
+function clamp(n: number, min: number, max: number) {
+  return Math.min(max, Math.max(min, n));
+}
+
+export function recomendar(perfil: Perfil, limite = 5): Recomendacao[] {
+  const resultado: Recomendacao[] = [];
+
+  for (const corte of CATALOGO) {
+    // RN04: sem química não existe — fora da lista.
+    if (corte.incompativelCom?.includes(perfil.tipoFio)) continue;
+
+    const motivos: string[] = [];
+    const alertas: string[] = [];
+    let score = BASE;
+
+    const formato = corte.formatos[perfil.formato];
+    if (formato) {
+      score += formato.pontos;
+      if (formato.pontos > 0) motivos.push(formato.motivo);
+      else alertas.push(formato.motivo);
+    } else {
+      score += NEUTRO_FORMATO;
+    }
+
+    const fio = corte.fios[perfil.tipoFio];
+    if (fio) {
+      score += fio.pontos;
+      if (fio.motivo) motivos.push(fio.motivo);
+      if (fio.alerta) alertas.push(fio.alerta);
+    }
+
+    const dens = corte.densidades?.[perfil.densidade];
+    if (dens) {
+      score += dens.pontos;
+      if (dens.pontos > 0) motivos.push(dens.motivo);
+      else alertas.push(dens.motivo);
+    }
+
+    const linha = corte.linhas?.[perfil.linha];
+    if (linha) {
+      score += linha.pontos;
+      if (linha.pontos > 0) motivos.push(linha.motivo);
+      else alertas.push(linha.motivo);
+    }
+
+    // RN03: sem dois motivos legíveis, a recomendação não se explica — fora.
+    if (motivos.length < 2) continue;
+
+    resultado.push({
+      corteId: corte.id,
+      nome: corte.nome,
+      score: clamp(Math.round(score), 0, 100),
+      motivos,
+      alertas,
+      manutencao: corte.manutencao,
+      versaoRegras: VERSAO_REGRAS,
+    });
+  }
+
+  return resultado.sort((a, b) => b.score - a.score).slice(0, limite);
+}
