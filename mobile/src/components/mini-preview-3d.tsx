@@ -1,9 +1,8 @@
 import { useMemo } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { CenaCorte } from '@/components/cena-corte';
-import { Canvas } from '@/components/fiber';
 import { Palco3DSeguro } from '@/components/palco-3d';
+import { PalcoGL, type ConfigCena } from '@/components/palco-gl';
 import { useTheme } from '@/hooks/use-theme';
 import { proporcoesDeMedidas } from '@/lib/cabeca3d';
 import { medidasDoScan } from '@/lib/perfil';
@@ -14,17 +13,15 @@ import { medidasDoScan } from '@/lib/perfil';
  */
 export function MiniPreview3D({ corteId, altura = 150 }: { corteId: string; altura?: number }) {
   const cores = useTheme();
-  const proporcoes = useMemo(() => proporcoesDeMedidas(medidasDoScan()), []);
+  const config = useMemo<ConfigCena>(
+    () => ({ proporcoes: proporcoesDeMedidas(medidasDoScan()), corteId, corFundo: cores.mirror }),
+    [corteId, cores.mirror]
+  );
 
   return (
-    <View
-      pointerEvents="none"
-      style={[styles.palco, { height: altura, backgroundColor: cores.mirror }]}
-    >
+    <View pointerEvents="none" style={[styles.palco, { height: altura, backgroundColor: cores.mirror }]}>
       <Palco3DSeguro compacto>
-        <Canvas camera={{ position: [0, 0.08, 3.9], fov: 32 }}>
-          <CenaCorte proporcoes={proporcoes} corteId={corteId} autoGirar />
-        </Canvas>
+        <PalcoGL config={config} autoGirar />
       </Palco3DSeguro>
     </View>
   );

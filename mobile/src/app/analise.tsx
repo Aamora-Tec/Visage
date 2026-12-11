@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   AccessibilityInfo,
   Animated,
@@ -15,11 +15,10 @@ import { Display } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { analisarFotoFrontal } from '@/lib/detector-rosto';
 import { definirMedidas, definirPerfil, medidasDoScan, PERFIL_DEMO } from '@/lib/perfil';
-import { salvarContextoDoScan } from '@/lib/scan';
 import type { Densidade, FormatoRosto, LinhaCabelo, Perfil, TipoFio } from '@/lib/recomendacao';
+import { fotosDoScan, salvarContextoDoScan } from '@/lib/scan';
 
 type ComprimentoAlvo = NonNullable<Perfil['comprimento']>;
-import { fotosDoScan } from '@/lib/scan';
 
 const FORMATOS: { valor: FormatoRosto; rotulo: string }[] = [
   { valor: 'oval', rotulo: 'Oval' },
@@ -58,7 +57,7 @@ const CHIP_LARGURA = 86;
 /** Lei única da confiança: o mesmo chip com preenchimento parcial em latão. */
 function ChipConfianca({ valor }: { valor: number }) {
   const cores = useTheme();
-  const largura = useRef(new Animated.Value(0)).current;
+  const [largura] = useState(() => new Animated.Value(0));
 
   useEffect(() => {
     let ativo = true;
@@ -155,13 +154,18 @@ export default function Analise() {
   const [perfil, setPerfil] = useState<Perfil>(PERFIL_DEMO);
   const [confianca, setConfianca] = useState<number | null>(null);
   const [estado, setEstado] = useState<'analisando' | 'automatica' | 'manual'>('analisando');
+  const [motivo, setMotivo] = useState<string | null>(null);
 
   useEffect(() => {
     let ativo = true;
     (async () => {
       const frontal = fotosDoScan().find((f) => f.pose === 'frontal');
-      const resultado = frontal ? await analisarFotoFrontal(frontal.uri) : null;
+      const analise = frontal
+        ? await analisarFotoFrontal(frontal.uri)
+        : { resultado: null, motivo: 'scan sem foto frontal' };
       if (!ativo) return;
+      const resultado = analise.resultado;
+      setMotivo(analise.motivo ?? null);
       if (resultado) {
         definirMedidas(resultado.medidas);
         setPerfil((p) => ({ ...p, formato: resultado.formato }));
@@ -198,6 +202,11 @@ export default function Analise() {
         {estado === 'manual' &&
           'Não deu para medir o rosto nesta foto — selecione cada item. Suas escolhas guiam as sugestões.'}
       </Text>
+      {estado === 'manual' && motivo ? (
+        <Text selectable style={[styles.motivo, { color: cores.textSecondary }]}>
+          Motivo: {motivo}
+        </Text>
+      ) : null}
 
       <Seletor
         titulo="Formato do rosto"
@@ -241,6 +250,7 @@ const styles = StyleSheet.create({
   tela: { flexGrow: 1, padding: 24, gap: 18 },
   secao: { fontFamily: Display.family, fontSize: 21, letterSpacing: 1.6, marginTop: 8 },
   subtitulo: { fontSize: 14, lineHeight: 20 },
+  motivo: { fontSize: 12, lineHeight: 17, marginTop: -10 },
   grupo: { gap: 10 },
   grupoCabecalho: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   grupoTitulo: { fontSize: 13, letterSpacing: 0.4 },

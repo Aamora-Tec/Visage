@@ -4,6 +4,8 @@
 
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
+import { apagarScanSalvo } from './scan';
+
 export const VERSAO_TERMO = '2026-12-11.1';
 
 const CHAVE_CONSENTIMENTO = 'visage.consentimento';
@@ -31,8 +33,6 @@ export async function registrarAceite(): Promise<Consentimento> {
   await AsyncStorage.setItem(CHAVE_CONSENTIMENTO, JSON.stringify(c));
   return c;
 }
-
-import { apagarScanSalvo } from './scan';
 
 /** Revogar apaga o consentimento E os dados que ele autorizou (looks e fotos do scan). */
 export async function revogarEApagar(): Promise<void> {

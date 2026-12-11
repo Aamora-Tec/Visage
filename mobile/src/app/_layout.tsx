@@ -1,10 +1,12 @@
 import { Archivo_600SemiBold, Archivo_700Bold } from '@expo-google-fonts/archivo';
 import { ArchivoNarrow_700Bold } from '@expo-google-fonts/archivo-narrow';
 import { useFonts } from 'expo-font';
+import { NavigationBar } from 'expo-navigation-bar';
 import { DarkTheme, DefaultTheme, ThemeProvider, Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { useEffect } from 'react';
 import { useColorScheme } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Colors, Display } from '@/constants/theme';
 
@@ -18,6 +20,8 @@ export default function RootLayout() {
     Archivo_600SemiBold,
     Archivo_700Bold,
   });
+
+  const insets = useSafeAreaInsets();
 
   useEffect(() => {
     if (fontesProntas) SplashScreen.hideAsync();
@@ -40,6 +44,9 @@ export default function RootLayout() {
 
   return (
     <ThemeProvider value={tema}>
+      {/* TASK-36: a barra de 3 botões do Android cobria o rodapé (edge-to-edge do
+          SDK 58). Escondida no app inteiro; volta com um deslize de baixo para cima. */}
+      <NavigationBar hidden />
       <Stack
         screenOptions={{
           headerStyle: { backgroundColor: cores.shell },
@@ -50,7 +57,8 @@ export default function RootLayout() {
           },
           headerBackTitle: 'Voltar',
           headerShadowVisible: false,
-          contentStyle: { backgroundColor: cores.background },
+          // Se a barra reaparecer (gesto), o conteúdo nunca fica atrás dela.
+          contentStyle: { backgroundColor: cores.background, paddingBottom: insets.bottom },
         }}
       >
         <Stack.Screen name="index" options={{ title: 'VISAGE' }} />

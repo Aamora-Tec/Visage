@@ -1,17 +1,27 @@
-import type * as THREE from 'three';
+import { Image } from 'react-native';
+import * as THREE from 'three';
 
 /**
- * Carrega a foto como textura no aparelho (expo-three sobre expo-gl).
- * Qualquer falha devolve null e o modelo segue manequim — nunca derruba.
+ * Textura da foto no aparelho sem expo-three (TASK-35): o expo-gl aceita
+ * `{ localUri }` como dado do texImage2D, então a foto sobe direto do arquivo
+ * para a GPU. Qualquer falha devolve null e o modelo segue manequim.
  */
 export async function carregarTextura(uri: string): Promise<THREE.Texture | null> {
   try {
-    // eslint-disable-next-line @typescript-eslint/no-require-imports
-    const { TextureLoader } = require('expo-three');
-    const textura = await new TextureLoader().loadAsync(uri);
-    return textura as THREE.Texture;
+    const { width, height } = await new Promise<{ width: number; height: number }>((ok, falha) =>
+      Image.getSize(uri, (w, h) => ok({ width: w, height: h }), falha)
+    );
+    const textura = new THREE.Texture();
+    // Caminho de DataTexture do three: entrega image.data ao texImage2D do expo-gl.
+    textura.image = { data: { localUri: uri }, width, height } as unknown as HTMLImageElement;
+    (textura as unknown as { isDataTexture: boolean }).isDataTexture = true;
+    textura.generateMipmaps = false;
+    textura.minFilter = THREE.LinearFilter;
+    textura.magFilter = THREE.LinearFilter;
+    textura.needsUpdate = true;
+    return textura;
   } catch (err) {
-    console.warn('textura do rosto falhou no nativo:', err);
+    console.warn('textura do rosto falhou no aparelho:', err);
     return null;
   }
 }
