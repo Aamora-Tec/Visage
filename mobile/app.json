@@ -41,6 +41,15 @@
         {
           "cameraPermissionText": "O Visage usa a câmera para fotografar seu rosto e sua cabeça durante o scan guiado. As fotos ficam no aparelho até você decidir."
         }
+      ],
+      [
+        "expo-build-properties",
+        {
+          "android": {
+            "enableMinifyInReleaseBuilds": false,
+            "enableShrinkResourcesInReleaseBuilds": false
+          }
+        }
       ]
     ],
     "experiments": {
