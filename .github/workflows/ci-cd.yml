@@ -211,8 +211,14 @@ jobs:
       # O repositório do código é privado; o download fica no público Aamora-Tec/visage-download,
       # que só guarda as releases. RELEASES_TOKEN: token fine-grained com Contents de leitura e
       # escrita só naquele repositório.
-      - name: Publicar APK no repositório público de downloads
+      - name: Ver se há token do repositório público
         if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          RELEASES_TOKEN: ${{ secrets.RELEASES_TOKEN }}
+        run: echo "TEM_TOKEN_PUBLICO=$([ -n "$RELEASES_TOKEN" ] && echo sim || echo nao)" >> "$GITHUB_ENV"
+
+      - name: Publicar APK no repositório público de downloads
+        if: startsWith(github.ref, 'refs/tags/v') && env.TEM_TOKEN_PUBLICO == 'sim'
         uses: softprops/action-gh-release@v2
         with:
           repository: Aamora-Tec/visage-download
@@ -224,3 +230,11 @@ jobs:
             Instala por cima da versão anterior, sem perder seus dados.
           files: mobile/${{ env.APK_NOME }}.apk
           make_latest: true
+
+      # Sem RELEASES_TOKEN cadastrado, o APK fica na release do próprio repositório (privado).
+      - name: Anexar APK na release privada (sem token do repositório público)
+        if: startsWith(github.ref, 'refs/tags/v') && env.TEM_TOKEN_PUBLICO != 'sim'
+        uses: softprops/action-gh-release@v2
+        with:
+          files: mobile/${{ env.APK_NOME }}.apk
+          generate_release_notes: false
