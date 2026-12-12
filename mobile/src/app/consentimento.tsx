@@ -20,11 +20,16 @@ const PONTOS = [
   },
   {
     titulo: 'Para quê',
-    texto: 'Medir as proporções do seu rosto e sugerir cortes de cabelo. Só isso.',
+    texto: 'Identificar o formato do seu rosto e o tipo, a densidade e a linha do seu cabelo, e sugerir cortes. Só isso.',
   },
   {
     titulo: 'Onde fica',
-    texto: 'Nesta versão, tudo acontece no seu aparelho. As fotos e análises não são enviadas a nenhum servidor.',
+    texto: 'As fotos ficam guardadas só no seu aparelho. Um único scan fica salvo: começar outro apaga o anterior.',
+  },
+  {
+    titulo: 'Análise por IA',
+    texto:
+      'Para preencher sua análise, 2 fotos do scan, reduzidas, são enviadas com conexão segura ao serviço do Visage na Cloudflare, onde um modelo de IA classifica rosto e cabelo. As fotos não são gravadas, não são usadas para outro fim e não treinam modelos; fica só a contagem de uso.',
   },
   {
     titulo: 'Seu controle',

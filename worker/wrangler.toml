@@ -1,0 +1,20 @@
+# visage-ia — análise das fotos do Visage na Cloudflare (Workers AI, plano Free). TASK-45.
+name = "visage-ia"
+main = "src/index.js"
+compatibility_date = "2026-12-01"
+workers_dev = true
+
+[ai]
+binding = "AI"
+
+# Por IP: no máximo 6 análises por minuto (o resto da proteção é a cota grátis diária).
+[[ratelimits]]
+name = "LIMITE"
+namespace_id = "4501"
+simple = { limit = 6, period = 60 }
+
+[vars]
+MODELO = "@cf/mistralai/mistral-small-3.1-24b-instruct"
+
+[observability]
+enabled = true

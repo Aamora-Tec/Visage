@@ -5,8 +5,9 @@ import { ovalDoRosto } from './oval-rosto';
 export type AnaliseDaFoto = { resultado: ResultadoFormato | null; motivo?: string };
 
 /**
- * Analisa a foto frontal no aparelho (ML Kit, offline — RNF12: nada sai do
- * telefone). Sem resultado, devolve o MOTIVO, que a tela de análise mostra
+ * Mede a foto frontal no aparelho (ML Kit, offline). As medidas alimentam o 3D e,
+ * se a IA (analise-ia.ts) falhar, o formato vem daqui. Sem resultado, devolve o
+ * MOTIVO, que a tela de análise mostra
  * (TASK-37). Cai na correção manual (RF14) em qualquer caso.
  */
 export async function analisarFotoFrontal(uri: string): Promise<AnaliseDaFoto> {

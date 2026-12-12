@@ -7,6 +7,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 
 import type { Medidas } from './analise-rosto';
 import type { Perfil } from './recomendacao';
+import type { RespostaIA } from './resultado-ia';
 
 export type Pose = 'frontal' | 'meia-esq' | 'meia-dir' | 'perfil-esq' | 'perfil-dir';
 
@@ -23,6 +24,8 @@ export type ScanSalvo = {
   fotos: FotoDoScan[];
   medidas?: Medidas | null;
   perfil?: Perfil;
+  /** Resposta do Worker de análise: guardada para reabrir o scan sem pagar outra análise. */
+  analiseIA?: RespostaIA | null;
 };
 
 export const CHAVE_SCAN = 'visage.scan';
@@ -74,6 +77,7 @@ async function persistirIndice(parcial?: Partial<ScanSalvo>) {
       fotos,
       medidas: parcial?.medidas !== undefined ? parcial.medidas : atual?.medidas,
       perfil: parcial?.perfil ?? atual?.perfil,
+      analiseIA: parcial?.analiseIA !== undefined ? parcial.analiseIA : atual?.analiseIA,
     };
     await AsyncStorage.setItem(CHAVE_SCAN, JSON.stringify(novo));
   } catch (err) {
@@ -98,7 +102,8 @@ export async function registrarFoto(foto: FotoDoScan) {
     }
   }
   fotos = [...fotos.filter((f) => f.pose !== foto.pose), { ...foto, uri: uriFinal }];
-  await persistirIndice();
+  // Foto nova invalida a análise da IA feita com as fotos anteriores.
+  await persistirIndice({ analiseIA: null });
 }
 
 export function fotosDoScan(): readonly FotoDoScan[] {
@@ -108,6 +113,10 @@ export function fotosDoScan(): readonly FotoDoScan[] {
 /** Guarda medidas e perfil junto do scan (chamado quando a análise confirma). */
 export async function salvarContextoDoScan(contexto: { medidas: Medidas | null; perfil: Perfil }) {
   await persistirIndice(contexto);
+}
+
+export async function salvarAnaliseIA(analiseIA: RespostaIA) {
+  await persistirIndice({ analiseIA });
 }
 
 export async function carregarScanSalvo(): Promise<ScanSalvo | null> {

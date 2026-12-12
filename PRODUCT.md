@@ -29,7 +29,7 @@ Recomendação explicável baseada em visagismo (RN03: todo score traz motivos l
 ## Operating Context
 
 - Captura guiada com câmera frontal, 5+ poses, validação em tempo real no aparelho.
-- Processamento pesado (reconstrução 3D) no servidor; análise leve no aparelho (privacidade e latência).
+- Processamento pesado no servidor (classificação de rosto e cabelo por IA hoje, reconstrução 3D depois); validação de captura no aparelho (privacidade e latência).
 - Gestão do projeto: Nexus (workspace Visage) espelhado em issues no GitHub (Aamora-Tec/Visage).
 
 ## Capabilities and Constraints

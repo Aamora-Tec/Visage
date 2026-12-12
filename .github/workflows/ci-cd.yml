@@ -86,6 +86,23 @@ jobs:
       - name: Validar bundle (export Android)
         run: npx expo export --platform android --output-dir /tmp/export-ci
 
+  # Worker de análise (worker/): sem dependências, só node --test.
+  worker:
+    name: Testes do Worker de análise
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: worker
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+      - name: Testes
+        run: npm test
+
   # APK: compila em todo push na main (aquece os caches e publica o APK do merge
   # como artefato) e na tag vX.Y.Z (anexa na GitHub Release). Caches gravados na
   # main são os únicos que as tags enxergam — cache criado numa tag fica preso a
@@ -112,6 +129,8 @@ jobs:
       CCACHE_COMPILERCHECK: content
       CCACHE_SLOPPINESS: pch_defines,time_macros,include_file_mtime,include_file_ctime
       CCACHE_MAXSIZE: 2G
+      # Chave que o app manda ao Worker de análise (TASK-45); o Metro embute EXPO_PUBLIC_* no bundle.
+      EXPO_PUBLIC_VISAGE_APP_KEY: ${{ secrets.VISAGE_APP_KEY }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -189,8 +208,32 @@ jobs:
           path: mobile/${{ env.APK_NOME }}.apk
           retention-days: 14
 
-      - name: Anexar APK na GitHub Release
+      # O repositório do código é privado; o download fica no público Aamora-Tec/visage-download,
+      # que só guarda as releases. RELEASES_TOKEN: token fine-grained com Contents de leitura e
+      # escrita só naquele repositório.
+      - name: Ver se há token do repositório público
         if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          RELEASES_TOKEN: ${{ secrets.RELEASES_TOKEN }}
+        run: echo "TEM_TOKEN_PUBLICO=$([ -n "$RELEASES_TOKEN" ] && echo sim || echo nao)" >> "$GITHUB_ENV"
+
+      - name: Publicar APK no repositório público de downloads
+        if: startsWith(github.ref, 'refs/tags/v') && env.TEM_TOKEN_PUBLICO == 'sim'
+        uses: softprops/action-gh-release@v2
+        with:
+          repository: Aamora-Tec/visage-download
+          token: ${{ secrets.RELEASES_TOKEN }}
+          tag_name: ${{ github.ref_name }}
+          name: Visage ${{ github.ref_name }}
+          body: |
+            Para instalar, abra esta página no celular Android e toque no arquivo `visage-${{ github.ref_name }}.apk`.
+            Instala por cima da versão anterior, sem perder seus dados.
+          files: mobile/${{ env.APK_NOME }}.apk
+          make_latest: true
+
+      # Sem RELEASES_TOKEN cadastrado, o APK fica na release do próprio repositório (privado).
+      - name: Anexar APK na release privada (sem token do repositório público)
+        if: startsWith(github.ref, 'refs/tags/v') && env.TEM_TOKEN_PUBLICO != 'sim'
         uses: softprops/action-gh-release@v2
         with:
           files: mobile/${{ env.APK_NOME }}.apk
