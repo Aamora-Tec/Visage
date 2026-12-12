@@ -86,6 +86,23 @@ jobs:
       - name: Validar bundle (export Android)
         run: npx expo export --platform android --output-dir /tmp/export-ci
 
+  # Worker de análise (worker/): sem dependências, só node --test.
+  worker:
+    name: Testes do Worker de análise
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: worker
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+      - name: Testes
+        run: npm test
+
   # APK: compila em todo push na main (aquece os caches e publica o APK do merge
   # como artefato) e na tag vX.Y.Z (anexa na GitHub Release). Caches gravados na
   # main são os únicos que as tags enxergam — cache criado numa tag fica preso a
