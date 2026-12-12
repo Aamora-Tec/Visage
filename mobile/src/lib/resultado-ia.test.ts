@@ -1,4 +1,4 @@
-// Contrato com o visage-api (node --experimental-strip-types --test).
+// Contrato com o Worker visage-ia (node --experimental-strip-types --test).
 import assert from 'node:assert';
 import { test } from 'node:test';
 
@@ -17,8 +17,8 @@ const RESPOSTA: RespostaIA = {
   comprimentoAtual: { valor: 'medio', confianca: 80 },
 };
 
-test('poses: frontal primeiro, perfis antes dos três quartos, no máximo 3', () => {
-  assert.deepStrictEqual(escolherPoses(['meia-dir', 'perfil-dir', 'frontal', 'perfil-esq', 'meia-esq']), ['frontal', 'perfil-esq', 'perfil-dir']);
+test('poses: frontal primeiro, perfil antes do três quartos, no máximo 2', () => {
+  assert.deepStrictEqual(escolherPoses(['meia-dir', 'perfil-dir', 'frontal', 'perfil-esq', 'meia-esq']), ['frontal', 'perfil-esq']);
   assert.deepStrictEqual(escolherPoses(['meia-esq', 'frontal']), ['frontal', 'meia-esq']);
   assert.deepStrictEqual(escolherPoses(['perfil-esq']), []);
 });

@@ -24,7 +24,7 @@ export type ScanSalvo = {
   fotos: FotoDoScan[];
   medidas?: Medidas | null;
   perfil?: Perfil;
-  /** Resposta do visage-api: guardada para reabrir o scan sem pagar outra análise. */
+  /** Resposta do Worker de análise: guardada para reabrir o scan sem pagar outra análise. */
   analiseIA?: RespostaIA | null;
 };
 

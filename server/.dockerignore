@@ -1,7 +1,0 @@
-.git
-node_modules
-test
-deploy
-*.env
-.env*
-README.md

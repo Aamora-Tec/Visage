@@ -1,31 +1,27 @@
-// Partes puras do visage-api: validação do pedido, prompt, schema da resposta,
-// normalização e limite de uso. Sem rede e sem SDK, para os testes rodarem soltos.
+// Partes puras do Worker de análise: validação do pedido, prompt, schema da
+// resposta, leitura do JSON do modelo e normalização. Sem rede, para os testes.
 
-const FORMATOS = ["oval", "redondo", "quadrado", "retangular", "coracao", "diamante", "triangular"];
-const FIOS = ["liso", "ondulado", "cacheado", "crespo"];
-const DENSIDADES = ["baixa", "media", "alta"];
-const LINHAS = ["cheia", "entradas-leves", "entradas-marcadas"];
-const COMPRIMENTOS = ["raspado", "curto", "medio", "longo"];
+export const FORMATOS = ["oval", "redondo", "quadrado", "retangular", "coracao", "diamante", "triangular"];
+export const FIOS = ["liso", "ondulado", "cacheado", "crespo"];
+export const DENSIDADES = ["baixa", "media", "alta"];
+export const LINHAS = ["cheia", "entradas-leves", "entradas-marcadas"];
+export const COMPRIMENTOS = ["raspado", "curto", "medio", "longo"];
 
 const POSES = ["frontal", "perfil-esq", "perfil-dir", "meia-esq", "meia-dir"];
-const MAX_FOTOS = 3;
+export const MAX_FOTOS = 3;
 // A foto chega já reduzida pelo app (lado maior 1024 px, ~150 KB). 3 MB por foto sobra.
 const MAX_BYTES_FOTO = 3 * 1024 * 1024;
 
 function campo(valores) {
   return {
     type: "object",
-    properties: {
-      valor: { type: "string", enum: valores },
-      // 0 a 100; o schema estruturado não aceita minimum/maximum, então o servidor limita.
-      confianca: { type: "integer" },
-    },
+    properties: { valor: { type: "string", enum: valores }, confianca: { type: "integer" } },
     required: ["valor", "confianca"],
     additionalProperties: false,
   };
 }
 
-const SCHEMA = {
+export const SCHEMA = {
   type: "object",
   properties: {
     fotoUtil: { type: "boolean" },
@@ -40,20 +36,23 @@ const SCHEMA = {
   additionalProperties: false,
 };
 
-const SISTEMA = `Você é visagista. Recebe fotos de UMA pessoa (frontal e, às vezes, perfis) tiradas no celular para um app que sugere cortes de cabelo, e classifica o rosto e o cabelo dela. A pessoa pediu essa análise e consentiu com o envio das fotos.
+export const SISTEMA = `Você é visagista. Recebe fotos de UMA pessoa (frontal e, às vezes, perfis) tiradas no celular para um app que sugere cortes de cabelo, e classifica o rosto e o cabelo dela. A pessoa pediu essa análise e consentiu com o envio das fotos.
 
 Classifique:
 - formato do rosto pela proporção entre testa, maçãs e maxilar e pela relação altura/largura: oval (mais longo que largo, maxilar suave), redondo (largura e altura parecidas, contorno curvo), quadrado (testa e maxilar largos, ângulo marcado), retangular (longo com laterais retas), coracao (testa larga, queixo fino), diamante (maçãs mais largas, testa e queixo estreitos), triangular (maxilar mais largo que a testa).
 - tipoFio: liso, ondulado (S aberto), cacheado (cachos definidos) ou crespo (espiral fechada, zigue-zague).
 - densidade: quanto couro cabeludo aparece através do cabelo (baixa, media, alta).
-- linha do cabelo: cheia, entradas-leves ou entradas-marcadas (recuo nas têmporas).
+- linha: cheia, entradas-leves ou entradas-marcadas (recuo nas têmporas).
 - comprimentoAtual: raspado, curto, medio ou longo.
 
 Para cada item dê a confiança de 0 a 100: baixa quando a foto não mostra bem aquele ponto (boné, cabelo preso, cabelo cobrindo a testa, luz ruim). Cabeça raspada: tipoFio e densidade com confiança baixa.
-fotoUtil = false só quando não há rosto humano visível ou a foto é inutilizável; nesse caso preencha os campos com o melhor palpite, confiança 0, e explique em motivo. Com foto útil, motivo é uma frase curta em português sobre o que mais pesou na classificação.`;
+fotoUtil = false só quando não há rosto humano visível ou a foto é inutilizável; nesse caso explique em motivo. Com foto útil, motivo é uma frase curta em português sobre o que mais pesou.
+
+Responda SOMENTE com um objeto JSON neste formato, sem texto antes ou depois:
+{"fotoUtil":true,"motivo":"...","formato":{"valor":"oval","confianca":70},"tipoFio":{"valor":"liso","confianca":80},"densidade":{"valor":"media","confianca":60},"linha":{"valor":"cheia","confianca":75},"comprimentoAtual":{"valor":"curto","confianca":85}}`;
 
 /** Valida o corpo do POST /v1/analise. Devolve { fotos } ou { erro }. */
-function validarPedido(corpo) {
+export function validarPedido(corpo) {
   if (!corpo || typeof corpo !== "object") return { erro: "corpo JSON ausente" };
   const fotos = corpo.fotos;
   if (!Array.isArray(fotos) || fotos.length === 0) return { erro: "envie ao menos a foto frontal em fotos[]" };
@@ -68,8 +67,7 @@ function validarPedido(corpo) {
     if (typeof f.jpeg !== "string" || !/^[A-Za-z0-9+/]+={0,2}$/.test(f.jpeg)) {
       return { erro: `foto ${f.pose}: jpeg precisa ser base64` };
     }
-    const bytes = Math.floor((f.jpeg.length * 3) / 4);
-    if (bytes > MAX_BYTES_FOTO) return { erro: `foto ${f.pose} grande demais` };
+    if (Math.floor((f.jpeg.length * 3) / 4) > MAX_BYTES_FOTO) return { erro: `foto ${f.pose} grande demais` };
     // Assinatura do JPEG (FF D8 FF) em base64 começa com "/9j/".
     if (!f.jpeg.startsWith("/9j/")) return { erro: `foto ${f.pose} não é JPEG` };
     limpas.push({ pose: f.pose, jpeg: f.jpeg });
@@ -88,15 +86,28 @@ const ROTULO_POSE = {
   "meia-dir": "Três quartos, direita",
 };
 
-/** Conteúdo da mensagem do usuário: cada imagem precedida do rótulo da pose. */
-function montarConteudo(fotos) {
+/** Mensagens no formato de chat com imagem (data URI), aceito pelos modelos de visão da Cloudflare. */
+export function montarMensagens(fotos) {
   const conteudo = [];
   for (const f of fotos) {
     conteudo.push({ type: "text", text: ROTULO_POSE[f.pose] + ":" });
-    conteudo.push({ type: "image", source: { type: "base64", media_type: "image/jpeg", data: f.jpeg } });
+    conteudo.push({ type: "image_url", image_url: { url: `data:image/jpeg;base64,${f.jpeg}` } });
   }
-  conteudo.push({ type: "text", text: "Classifique o rosto e o cabelo desta pessoa." });
-  return conteudo;
+  conteudo.push({ type: "text", text: "Classifique o rosto e o cabelo desta pessoa. Responda só com o JSON." });
+  return [
+    { role: "system", content: SISTEMA },
+    { role: "user", content: conteudo },
+  ];
+}
+
+/** O modelo devolve objeto (modo JSON) ou texto; no texto, pega o primeiro objeto {...}. */
+export function lerJson(resposta) {
+  if (resposta && typeof resposta === "object") return resposta;
+  const texto = String(resposta ?? "");
+  const inicio = texto.indexOf("{");
+  const fim = texto.lastIndexOf("}");
+  if (inicio < 0 || fim <= inicio) throw new SyntaxError("resposta sem JSON");
+  return JSON.parse(texto.slice(inicio, fim + 1));
 }
 
 function limitar(n) {
@@ -106,53 +117,24 @@ function limitar(n) {
 }
 
 /** Confere o JSON do modelo contra as listas e limita as confianças. Lança se vier fora do contrato. */
-function normalizarResultado(bruto) {
+export function normalizarResultado(bruto) {
   const listas = { formato: FORMATOS, tipoFio: FIOS, densidade: DENSIDADES, linha: LINHAS, comprimentoAtual: COMPRIMENTOS };
   const saida = { fotoUtil: bruto?.fotoUtil === true, motivo: String(bruto?.motivo ?? "").slice(0, 300) };
   for (const [chave, valores] of Object.entries(listas)) {
     const item = bruto?.[chave];
-    if (!item || !valores.includes(item.valor)) throw new Error(`resposta fora do contrato em ${chave}`);
-    saida[chave] = { valor: item.valor, confianca: saida.fotoUtil ? limitar(item.confianca) : 0 };
+    // Modelos pequenos às vezes devolvem só o valor, sem o objeto; aceita com confiança média.
+    const valor = typeof item === "string" ? item : item?.valor;
+    const normal = String(valor ?? "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/\s+/g, "-");
+    if (!valores.includes(normal)) throw new Error(`resposta fora do contrato em ${chave}`);
+    const confianca = typeof item === "object" ? item.confianca : 50;
+    saida[chave] = { valor: normal, confianca: saida.fotoUtil ? limitar(confianca) : 0 };
   }
   return saida;
 }
 
-/**
- * Limite de uso em memória: por IP numa janela deslizante e um teto diário global
- * (protege a conta da Anthropic se a chave do app vazar do APK).
- */
-function criarLimite({ porIpPorHora, porDia, agora = () => Date.now() }) {
-  const porIp = new Map();
-  let dia = "";
-  let usadosHoje = 0;
-  return function permitir(ip) {
-    const t = agora();
-    const hoje = new Date(t).toISOString().slice(0, 10);
-    if (hoje !== dia) {
-      dia = hoje;
-      usadosHoje = 0;
-      porIp.clear();
-    }
-    if (usadosHoje >= porDia) return { ok: false, motivo: "limite diário do serviço atingido" };
-    const janela = (porIp.get(ip) ?? []).filter((x) => t - x < 3600_000);
-    if (janela.length >= porIpPorHora) return { ok: false, motivo: "muitas análises seguidas; tente em alguns minutos" };
-    janela.push(t);
-    porIp.set(ip, janela);
-    usadosHoje++;
-    return { ok: true };
-  };
+export function chaveConfere(recebida, esperada) {
+  if (!esperada || typeof recebida !== "string" || recebida.length !== esperada.length) return false;
+  let dif = 0;
+  for (let i = 0; i < esperada.length; i++) dif |= recebida.charCodeAt(i) ^ esperada.charCodeAt(i);
+  return dif === 0;
 }
-
-module.exports = {
-  SCHEMA,
-  SISTEMA,
-  FORMATOS,
-  FIOS,
-  DENSIDADES,
-  LINHAS,
-  COMPRIMENTOS,
-  validarPedido,
-  montarConteudo,
-  normalizarResultado,
-  criarLimite,
-};

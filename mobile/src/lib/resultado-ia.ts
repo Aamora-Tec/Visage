@@ -1,4 +1,4 @@
-// Contrato com o visage-api (TASK-45) e a aplicação da resposta no perfil.
+// Contrato com o Worker visage-ia (TASK-45) e a aplicação da resposta no perfil.
 // Puro: a chamada de rede mora em analise-ia.ts.
 
 import type { Comprimento, Densidade, FormatoRosto, LinhaCabelo, Perfil, TipoFio } from './recomendacao.ts';
@@ -23,11 +23,14 @@ export type Confiancas = Partial<Record<CampoAnalisado, number>>;
 /** Abaixo disso o palpite da IA não substitui o que já está na tela. */
 export const CONFIANCA_MINIMA = 35;
 
-/** Até 3 fotos: frontal sempre; depois os perfis, e na falta deles os três quartos. */
+/**
+ * Duas fotos: a frontal e um perfil (na falta, um três quartos). Cada foto a mais
+ * gasta ~50 neurônios da cota grátis diária da Cloudflare; com duas, cabem ~80 scans por dia.
+ */
 export function escolherPoses(disponiveis: Pose[]): Pose[] {
   if (!disponiveis.includes('frontal')) return [];
   const ordem: Pose[] = ['frontal', 'perfil-esq', 'perfil-dir', 'meia-esq', 'meia-dir'];
-  return ordem.filter((p) => disponiveis.includes(p)).slice(0, 3);
+  return ordem.filter((p) => disponiveis.includes(p)).slice(0, 2);
 }
 
 /**

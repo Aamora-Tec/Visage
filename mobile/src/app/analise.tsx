@@ -151,7 +151,7 @@ function Seletor<T extends string>({
   );
 }
 
-/** Análise salva com o scan; sem ela, pede ao visage-api (uma vez por scan). */
+/** Análise salva com o scan; sem ela, pede ao Worker de análise (uma vez por scan). */
 async function respostaDaIA(): Promise<{ resposta: RespostaIA | null; motivo?: string }> {
   const salvo = await carregarScanSalvo();
   if (salvo?.analiseIA) return { resposta: salvo.analiseIA };

@@ -1,0 +1,12 @@
+{
+  "name": "visage-ia",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Análise das fotos do scan do Visage na IA grátis da Cloudflare",
+  "scripts": {
+    "test": "node --test",
+    "deploy": "wrangler deploy"
+  },
+  "license": "UNLICENSED"
+}

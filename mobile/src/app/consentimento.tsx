@@ -29,7 +29,7 @@ const PONTOS = [
   {
     titulo: 'Análise por IA',
     texto:
-      'Para preencher sua análise, até 3 fotos do scan, reduzidas, são enviadas com conexão segura ao serviço do Visage, que as repassa à IA da Anthropic (Claude) para classificar rosto e cabelo. Nem o Visage nem a Anthropic usam as fotos para outro fim ou para treinar modelos; o serviço do Visage não grava as fotos e só guarda a contagem de uso. A Anthropic pode reter os dados por um período limitado, para segurança, conforme a política dela.',
+      'Para preencher sua análise, 2 fotos do scan, reduzidas, são enviadas com conexão segura ao serviço do Visage na Cloudflare, onde um modelo de IA classifica rosto e cabelo. As fotos não são gravadas, não são usadas para outro fim e não treinam modelos; fica só a contagem de uso.',
   },
   {
     titulo: 'Seu controle',

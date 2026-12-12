@@ -1,12 +1,12 @@
-// Envia as fotos do scan ao visage-api (TASK-45) e devolve a classificação.
-// As fotos vão reduzidas (lado maior 1024 px) e o servidor não guarda nada.
+// Envia as fotos do scan ao Worker visage-ia, na IA grátis da Cloudflare (TASK-45),
+// e devolve a classificação. As fotos vão reduzidas (lado maior 1024 px) e nada fica guardado.
 
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 
 import { ehRespostaIA, escolherPoses, type RespostaIA } from './resultado-ia';
 import type { FotoDoScan } from './scan';
 
-export const URL_API = 'https://visage-api.aamora.com.br/v1/analise';
+export const URL_API = 'https://visage-ia.visage-ia.workers.dev/v1/analise';
 // Entra no bundle no build do APK (secret VISAGE_APP_KEY do repositório).
 const CHAVE_APP = process.env.EXPO_PUBLIC_VISAGE_APP_KEY ?? '';
 const LADO_ENVIO = 1024;
