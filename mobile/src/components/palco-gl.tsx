@@ -4,9 +4,10 @@ import { Platform, Pressable, StyleSheet, Text, View, type StyleProp, type ViewS
 import * as THREE from 'three';
 
 import { construirCabeca, type ProporcoesCabeca } from '@/lib/cabeca3d';
-import { construirCabelo, CORTE_3D_PADRAO, CORTES_3D } from '@/lib/cabelo3d';
+import { construirCabelo, CORTE_3D_PADRAO, CORTES_3D, type TipoFio3D } from '@/lib/cabelo3d';
 import { emFila, entrarEtapa, estadoGL, sairEtapa, tentarDeNovo, type EstadoGL } from '@/lib/guarda-gl';
 import { construirMascaraFacial } from '@/lib/mascara-facial';
+import { perfilDoScan } from '@/lib/perfil';
 
 /** Material neutro de estúdio (manequim), sem supor tom de pele (RNF24). */
 export const COR_MANEQUIM = '#A3988A';
@@ -23,6 +24,8 @@ export type ConfigCena = {
   corDoCabelo?: string;
   /** Foto frontal projetada no rosto (TASK-31); null = manequim. */
   texturaRosto?: THREE.Texture | null;
+  /** Tipo de fio que dá a textura do cabelo; sem ele, o do perfil do scan. */
+  fio?: TipoFio3D;
   /** Cor de fundo do palco (casa com o tema). */
   corFundo: string;
 };
@@ -138,7 +141,8 @@ export function PalcoGL({
       cena.add(grupo);
 
       const matCabeca = new THREE.MeshStandardMaterial({ color: COR_MANEQUIM, roughness: 0.75 });
-      const matCabelo = new THREE.MeshStandardMaterial({ roughness: 0.55 });
+      // Cor por mecha (vertexColors) e os dois lados: por baixo da cortina também é cabelo.
+      const matCabelo = new THREE.MeshStandardMaterial({ roughness: 0.6, vertexColors: true, side: THREE.DoubleSide });
       const matMascara = new THREE.MeshStandardMaterial({
         roughness: 0.85,
         side: THREE.DoubleSide,
@@ -161,11 +165,14 @@ export function PalcoGL({
         const c = configRef.current;
         renderer.setClearColor(c.corFundo, 1);
         cabeca.geometry.dispose();
-        cabeca.geometry = construirCabeca(c.proporcoes);
+        // Miniaturas usam malha mais leve: geram várias de uma vez no aparelho.
+        const detalhe = compacto ? 0.5 : 1;
+        cabeca.geometry = construirCabeca(c.proporcoes, detalhe);
         cabelo.geometry.dispose();
         if (c.corteId) {
           const corte = CORTES_3D[c.corteId] ?? CORTE_3D_PADRAO;
-          cabelo.geometry = construirCabelo(c.proporcoes, corte, c.escalaTopo ?? 1, c.escalaLateral ?? 1);
+          const fio = c.fio ?? perfilDoScan().tipoFio;
+          cabelo.geometry = construirCabelo(c.proporcoes, corte, c.escalaTopo ?? 1, c.escalaLateral ?? 1, fio, detalhe);
           matCabelo.color.set(c.corDoCabelo ?? corte.cor);
           cabelo.visible = true;
         } else {

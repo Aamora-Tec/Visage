@@ -2,8 +2,8 @@
 import assert from 'node:assert';
 import { test } from 'node:test';
 
-import { meiaLargura, PROPORCOES_PADRAO } from './cabeca3d.ts';
-import { construirMascaraFacial, REGIAO_ROSTO } from './mascara-facial.ts';
+import { pontoCabeca, PROPORCOES_PADRAO, yDeT } from './cabeca3d.ts';
+import { AFASTAMENTO, construirMascaraFacial, REGIAO_ROSTO } from './mascara-facial.ts';
 
 test('UVs cobrem exatamente 0-1 nos dois eixos', () => {
   const geo = construirMascaraFacial(PROPORCOES_PADRAO, 12);
@@ -16,28 +16,31 @@ test('UVs cobrem exatamente 0-1 nos dois eixos', () => {
   assert.deepStrictEqual([minU, maxU, minV, maxV], [0, 1, 0, 1]);
 });
 
-test('a máscara fica colada na silhueta da cabeça (um fio à frente)', () => {
+test('a máscara fica colada na pele da cabeça (um fio à frente, com nariz e lábios)', () => {
   const p = PROPORCOES_PADRAO;
-  const geo = construirMascaraFacial(p, 12);
+  const passos = 12;
+  const geo = construirMascaraFacial(p, passos);
   const pos = geo.getAttribute('position');
-  const meiaAltura = 0.55 * p.comprimento;
-  for (let i = 0; i < pos.count; i++) {
-    const y = pos.getY(i);
-    const t = (y / meiaAltura + 1) / 2;
-    const raio = Math.hypot(pos.getX(i), pos.getZ(i) / 0.82);
-    const esperado = meiaLargura(t, p) * 1.004;
-    assert.ok(Math.abs(raio - esperado) < 0.02, `t=${t.toFixed(2)} raio ${raio.toFixed(3)} vs ${esperado.toFixed(3)}`);
+  for (let linha = 0; linha <= passos; linha++) {
+    const t = REGIAO_ROSTO.tMin + ((REGIAO_ROSTO.tMax - REGIAO_ROSTO.tMin) * linha) / passos;
+    for (let col = 0; col <= passos; col++) {
+      const angulo = ((col / passos) * 2 - 1) * REGIAO_ROSTO.anguloMax;
+      const k = linha * (passos + 1) + col;
+      const [x, y, z] = pontoCabeca(p, t, angulo);
+      const d = Math.hypot(pos.getX(k) - x, pos.getY(k) - y, pos.getZ(k) - z);
+      assert.ok(Math.abs(d - AFASTAMENTO) < 1e-4, `t=${t.toFixed(2)} distância da pele ${d.toFixed(4)}`);
+    }
   }
 });
 
 test('a máscara fica toda à frente da cabeça (z positivo) e dentro da região', () => {
-  const geo = construirMascaraFacial(PROPORCOES_PADRAO, 12);
+  const p = PROPORCOES_PADRAO;
+  const geo = construirMascaraFacial(p, 12);
   const pos = geo.getAttribute('position');
-  const meiaAltura = 0.55 * PROPORCOES_PADRAO.comprimento;
+  const folga = 0.01;
   for (let i = 0; i < pos.count; i++) {
     assert.ok(pos.getZ(i) > 0, 'vértice atrás da cabeça');
-    const t = (pos.getY(i) / meiaAltura + 1) / 2;
-    assert.ok(t >= REGIAO_ROSTO.tMin - 1e-6 && t <= REGIAO_ROSTO.tMax + 1e-6);
+    assert.ok(pos.getY(i) >= yDeT(REGIAO_ROSTO.tMin, p) - folga && pos.getY(i) <= yDeT(REGIAO_ROSTO.tMax, p) + folga);
   }
 });
 
